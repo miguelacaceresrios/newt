@@ -1,0 +1,9 @@
+{
+  // Chequeo de tipos de los tests (se ejecutan con tsx; ver "npm test").
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

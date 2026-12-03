@@ -1,0 +1,12 @@
+/* Pestañas redondeadas.
+   Solo forma (radio y margen): colores, alturas y bordes siguen viniendo del tema.
+   Selector verificado en workbench.desktop.main.css de VSCode 1.145. */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab {
+  border-radius: 6px 6px 0 0;
+  margin-right: 1px;
+}
+
+.monaco-workbench.hc-black .part.editor > .content .editor-group-container > .title .tabs-container > .tab,
+.monaco-workbench.hc-light .part.editor > .content .editor-group-container > .title .tabs-container > .tab {
+  border-radius: 0;
+}

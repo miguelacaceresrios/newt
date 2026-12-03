@@ -1,0 +1,40 @@
+# Registro de decisiones
+
+Formato: `D-NNN — título` · estado (aceptada / pendiente / reemplazada) · fecha.
+
+---
+
+### D-001 — TypeScript estricto + esbuild · aceptada · 2026-11-09
+`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. Bundle único con esbuild (`vscode` externo). Sin webpack.
+
+### D-002 — Rutas desde `vscode.env.appRoot` con sondeo · aceptada · 2026-11-09 (ampliada 2026-11-11)
+La carpeta de `workbench.html` ha alternado entre `electron-sandbox` y `electron-browser`. Primero se usa la clave que declara `product.json → checksums` (la escribe el build de VSCode, es la fuente más fiable); si no existe (forks), se sondean ambos candidatos. Nunca se hardcodea la ruta de instalación.
+
+### D-003 — Inyección inline entre marcadores · aceptada · 2026-11-09
+`<!-- NEWT:BEGIN v=<ver> h=<hash> -->…<!-- NEWT:END -->`, inline, idempotente, escritura atómica. No se toca nada fuera de los marcadores salvo la entrada de checksum y los archivos `newt-*` (D-005).
+
+### D-004 — Corregir checksum de product.json por defecto · aceptada · 2026-11-09
+Evita el aviso de instalación corrupta. Configurable con `newt.fixChecksums`. Se edita el texto (no `JSON.stringify`) para cambiar solo ese valor.
+
+### D-005 — Cómo llega la imagen del wallpaper · aceptada · 2026-11-11
+Se **copia** la imagen junto a `workbench.html` como `newt-asset-wallpaper-<hash>.<ext>` y el CSS la referencia relativa (`url("./…")`). Validado contra la CSP real de VSCode 1.145.3: `img-src 'self'` lo permite. El hash (ruta + tamaño + mtime) cambia el nombre si cambia la imagen, evitando cachés. Todos los `newt-asset-*` se borran en pausa/desinstalación. Descartado data URI: inflaría `workbench.html` (que se lee en cada arranque de ventana).
+
+### D-006 — Sin auto-elevación de privilegios · aceptada · 2026-11-09
+Si la instalación no es escribible, Newt explica el motivo y ofrece «Abrir carpeta» / «Copiar ruta»; no ejecuta `sudo`/UAC.
+
+### D-007 — Sin JS inyectado por ahora · aceptada · 2026-11-11
+La CSP de `workbench.html` (1.145.3) tiene `script-src 'self' 'unsafe-eval' blob:` y `require-trusted-types-for 'script'`: un `<script>` inline **no se ejecuta**. `<style>` inline sí (`style-src 'unsafe-inline'`). Las skins solo aportan CSS; si declaran `js`, se avisa y se ignora. Cuando haga falta JS: copiar `newt-runtime.js` junto a `workbench.html` y cargarlo con `<script src>` (origen `'self'`), como los assets de D-005.
+
+### D-008 — Settings con scope `application` y `extensionKind: ui` · aceptada · 2026-11-11
+Newt modifica la instalación global: ningún `.vscode/settings.json` de un repositorio debe poder cambiar `newt.*` (riesgo real en cuanto haya skins de usuario con código). `extensionKind: ["ui"]` hace que en sesiones remotas (SSH, WSL, contenedores) la extensión corra en la máquina local, que es donde está el VSCode que se personaliza.
+
+### D-009 — Node ≥ 22 para desarrollo · aceptada · 2026-11-11
+Node 20 llegó a fin de vida en abril de 2026. Los tests usan `node --test` con globs y `tsx` para ejecutar TypeScript directamente.
+
+### D-010 — Uninstall recalcula el checksum y existe un hook de desinstalación · aceptada · 2026-11-11
+- `removePatch` quita el bloque y escribe como checksum el sha256 del archivo limpio: si este vuelve a ser el original, `product.json` queda byte a byte igual sin depender de un backup que pudiera ser de otra versión.
+- Los backups llevan el `commit` de VSCode (`newt-backup.json`); de otro commit se consideran obsoletos y se rehacen.
+- `vscode:uninstall` (`dist/uninstall.js`, Node puro) restaura cada instalación anotada en `~/.newt/installs.json` cuando el usuario desinstala la extensión sin pasar por «Newt: Desinstalar».
+
+### D-011 — Ventanas múltiples: lock + solo aplica la ventana con foco · aceptada · 2026-11-11
+Un cambio de config llega a todas las ventanas; solo la que tiene foco escribe. Un lock de archivo (`newt.lock`, huérfano a los 15 s) serializa escrituras. Cada ventana vigila `workbench.html` y, si cambia lo que ella cargó, muestra «Recargar» en la status bar en lugar de una notificación.

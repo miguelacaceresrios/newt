@@ -1,0 +1,14 @@
+{
+  // Chequeo de tipos del código que corre dentro del workbench (solo DOM, sin Node ni vscode).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["runtime/**/*.js"]
+}

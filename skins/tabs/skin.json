@@ -1,0 +1,7 @@
+{
+  "id": "tabs",
+  "name": "Pestañas redondeadas",
+  "version": "0.1.0",
+  "description": "Esquinas superiores redondeadas en las pestañas del editor, con un pequeño respiro entre ellas.",
+  "css": ["style.css"]
+}

@@ -1,0 +1,29 @@
+/* Wallpaper: capa ::before sobre el workbench, sin capturar eventos.
+   Variables resueltas y validadas por src/skins/settings.ts a partir de newt.wallpaper.*:
+     --newt-wallpaper-image    url("./newt-asset-wallpaper-<id>.<ext>")  (copia junto a workbench.html, D-005)
+     --newt-wallpaper-opacity  0..1
+     --newt-wallpaper-size     cover | contain | auto
+     --newt-wallpaper-position center | top | bottom | left | right
+     --newt-wallpaper-blur     0px..40px
+   .monaco-workbench ya es position: relative + overflow: hidden (verificado en 1.145), así que
+   la capa se recorta a la ventana. El inset negativo esconde el borde difuminado del blur.
+   z-index 100: por encima de los paneles, por debajo de menús, quick input y notificaciones. */
+.monaco-workbench::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--newt-wallpaper-blur, 0px) * -2);
+  z-index: 100;
+  pointer-events: none;
+  background-image: var(--newt-wallpaper-image, none);
+  background-size: var(--newt-wallpaper-size, cover);
+  background-position: var(--newt-wallpaper-position, center);
+  background-repeat: no-repeat;
+  filter: blur(var(--newt-wallpaper-blur, 0px));
+  opacity: var(--newt-wallpaper-opacity, 0.12);
+}
+
+/* Accesibilidad: con temas de alto contraste el wallpaper se oculta. */
+.monaco-workbench.hc-black::before,
+.monaco-workbench.hc-light::before {
+  display: none;
+}

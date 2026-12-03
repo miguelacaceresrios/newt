@@ -1,0 +1,7 @@
+{
+  "id": "test",
+  "name": "Test",
+  "version": "0.0.1",
+  "description": "Skin mínima para validar que la inyección funciona (F1).",
+  "css": ["style.css"]
+}

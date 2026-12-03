@@ -1,0 +1,10 @@
+# Lista blanca: se excluye todo y solo entra al .vsix lo que la extensión necesita.
+**
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!dist/*.js
+!runtime/**
+!skins/**
+!media/**

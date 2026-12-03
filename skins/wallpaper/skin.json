@@ -1,0 +1,14 @@
+{
+  "id": "wallpaper",
+  "name": "Wallpaper",
+  "version": "0.2.0",
+  "description": "Imagen de fondo detrás del workbench, con intensidad, ajuste, posición y desenfoque configurables.",
+  "css": ["style.css"],
+  "settings": [
+    "newt.wallpaper.image",
+    "newt.wallpaper.opacity",
+    "newt.wallpaper.size",
+    "newt.wallpaper.position",
+    "newt.wallpaper.blur"
+  ]
+}

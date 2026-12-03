@@ -1,0 +1,37 @@
+// Punto de entrada de la extensión.
+// Responsabilidad: registrar comandos y arrancar el controlador. No contiene lógica de
+// parcheo: delega en controller.ts → core/.
+
+import * as vscode from "vscode";
+import { Newt } from "./controller";
+import { chooseSkins, clearWallpaper, setWallpaper, showMenu } from "./ui/menu";
+import { initLog } from "./util/log";
+
+export function activate(context: vscode.ExtensionContext): void {
+  initLog(context);
+  const newt = new Newt(context);
+  context.subscriptions.push(newt);
+
+  const commands: Record<string, () => unknown> = {
+    "newt.menu": () => showMenu(newt),
+    "newt.install": () => newt.enable(),
+    "newt.toggle": () => (newt.enabled ? newt.pause() : newt.enable()),
+    "newt.chooseSkins": () => chooseSkins(newt),
+    "newt.setWallpaper": () => setWallpaper(newt),
+    "newt.clearWallpaper": () => clearWallpaper(newt),
+    "newt.reload": () => (newt.enabled ? newt.apply("user") : newt.enable()),
+    "newt.doctor": () => newt.doctor(),
+    "newt.openGuide": () => newt.openGuide(),
+    "newt.uninstall": () => newt.uninstall(),
+  };
+  for (const [id, run] of Object.entries(commands)) {
+    context.subscriptions.push(vscode.commands.registerCommand(id, run));
+  }
+
+  void newt.start();
+}
+
+export function deactivate(): void {
+  // Nada que limpiar: la inyección persiste a propósito hasta "Newt: Pausar/Desinstalar".
+  // Si la extensión se desinstala, el hook vscode:uninstall (src/uninstall.ts) restaura VSCode.
+}

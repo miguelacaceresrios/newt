@@ -1,0 +1,24 @@
+/* Scrollbar fino y redondeado.
+   VSCode fija el tamaño del slider con estilos inline (width/height en px), así que no se
+   toca: un borde transparente + background-clip encoge solo lo que se VE. El área de
+   arrastre sigue siendo la misma (más cómodo que un scrollbar realmente estrecho).
+   Selectores verificados en workbench.desktop.main.css de VSCode 1.145. */
+.monaco-workbench .monaco-scrollable-element > .scrollbar > .slider {
+  box-sizing: border-box;
+  border: 4px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+  transition: border-width 120ms ease-out;
+}
+
+.monaco-workbench .monaco-scrollable-element > .scrollbar > .slider:hover,
+.monaco-workbench .monaco-scrollable-element > .scrollbar > .slider.active {
+  border-width: 2px;
+}
+
+/* Alto contraste: se deja el scrollbar original, más visible. */
+.monaco-workbench.hc-black .monaco-scrollable-element > .scrollbar > .slider,
+.monaco-workbench.hc-light .monaco-scrollable-element > .scrollbar > .slider {
+  border: none;
+  border-radius: 0;
+}

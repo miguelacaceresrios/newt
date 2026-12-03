@@ -1,0 +1,18 @@
+{
+	"nameShort": "Code",
+	"nameLong": "Visual Studio Code",
+	"version": "1.145.3",
+	"commit": "dcd3ad6e368fbe19d03f37054a40dbaf40d676f4",
+	"checksums": {
+		"vs/base/parts/sandbox/electron-browser/preload.js": "EfVZl2zwbqVtJ8oLtkJ5zGiMjyaD6xEfLhHg35GtUwQ",
+		"vs/workbench/workbench.desktop.main.js": "58RpkCFPgR/GvjAw5igoiD78qw+kMrq/edo+AVhxTKs",
+		"vs/workbench/workbench.desktop.main.css": "88FZsxJRIqLoXHQl6xjDGQzMt010wLAgryXG3T2IlIA",
+		"vs/workbench/api/node/extensionHostProcess.js": "+mI+ETHdvsVotv0Fo+t7sDt/f9RkLtoEqQD7LU5YIpo",
+		"vs/code/electron-browser/workbench/workbench.html": "fg2fsFbPwbrb4+QjdKJ8TqaQMi1NaRJFXy7NMSgF9GA",
+		"vs/code/electron-browser/workbench/workbench.js": "i46eO5DyZFzIzcYC/58qp7r0gPqq3TzYQTUyXxHKUsY",
+		"vs/sessions/sessions.desktop.main.js": "kYv3Bz8TSbg1BEh2tN1Jx5Bs0F8iCjYO/al9pKhLmSE",
+		"vs/sessions/sessions.desktop.main.css": "Ri+p0aJt2/D7TC8y1uAyMbLnX2qI3mh+g1kq+4Y5sTE",
+		"vs/sessions/electron-browser/sessions.html": "+dNWp/4k0j9CZhJPkk/iBU5NjscyZnHWQ6xi04174X0",
+		"vs/sessions/electron-browser/sessions.js": "bnmGV/8YAO36rLC4/s1V7/6jBnPLo+bjqXYaw0lqBlI"
+	}
+}

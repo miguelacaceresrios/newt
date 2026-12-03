@@ -1,0 +1,27 @@
+# Changelog
+
+## [Unreleased]
+### Added
+- Estructura inicial del proyecto, configuración de build y documentación (F0).
+- newt-core: localizar, respaldar, parchear y restaurar `workbench.html` y su checksum, con escritura atómica, lock entre ventanas y rollback (F1).
+- Restauración byte a byte en pausa/desinstalación, y hook `vscode:uninstall` que restaura VSCode si se desinstala la extensión directamente.
+- Reaplicación automática tras actualizar VSCode, con un único aviso de recarga.
+- Bienvenida y consentimiento la primera vez; errores con acciones (abrir carpeta, copiar ruta, reintentar, diagnóstico).
+- Icono en la barra de estado con menú: activar/pausar, elegir skins, elegir wallpaper e intensidad, diagnóstico, desinstalar.
+- Skins: registro con validación, composición con orden y conflictos, settings validados antes de llegar al CSS.
+- Skin `wallpaper` funcional (imagen copiada junto al workbench; se oculta en temas de alto contraste).
+- `Newt: Diagnóstico`: informe de rutas, permisos, checksum, backups y cambios de otras extensiones.
+- Skins `scrollbar` (finos y redondeados), `tabs` (pestañas redondeadas) y `motion` (aparición suave de menús y autocompletado, respeta «Reducir movimiento»), con selectores verificados contra el CSS de VSCode 1.145.
+- Wallpaper: `newt.wallpaper.position`, `newt.wallpaper.blur`; aviso si la imagen pesa más de 8 MB o si hay imagen sin la skin activa.
+- Guía *Get Started* de VSCode (`Newt: Guía de inicio`) y botón «Ver guía» en la bienvenida.
+- Aviso único (por versión de VSCode) si otra extensión también modifica `workbench.html`.
+- `test/skin-rules.test.ts`: las reglas de docs/SKINS.md se comprueban en todas las skins.
+- Tests (51) con fixtures reales de VSCode 1.145.3; configuración de depuración F5.
+
+### Changed
+- Settings con `scope: application`; la extensión corre siempre en local (`extensionKind: ui`).
+- Node ≥ 22 para desarrollo; `@types/vscode` fijado a 1.95 para no usar APIs más nuevas que el mínimo soportado.
+- La skin `test` ya no usa `!important`.
+- Comandos renombrados: `Newt: Status` se reemplaza por `Newt: Menú` y `Newt: Diagnóstico`.
+- README resumido; la referencia completa de comandos, configuración y problemas está en `docs/USO.md`.
+- `.vscodeignore` pasa a lista blanca: al `.vsix` solo entran `package.json`, README, CHANGELOG, LICENSE, `dist/*.js`, `runtime/`, `skins/` y `media/`.

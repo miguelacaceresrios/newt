@@ -1,0 +1,7 @@
+{
+  "id": "scrollbar",
+  "name": "Scrollbar fino",
+  "version": "0.1.0",
+  "description": "Barras de desplazamiento finas y redondeadas; al pasar el ratón se ensanchan. El área para arrastrar no cambia.",
+  "css": ["style.css"]
+}

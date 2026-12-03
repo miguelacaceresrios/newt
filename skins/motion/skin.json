@@ -1,0 +1,7 @@
+{
+  "id": "motion",
+  "name": "Animaciones suaves",
+  "version": "0.1.0",
+  "description": "Aparición suave de menús contextuales y del autocompletado. Respeta «Reducir movimiento» de VSCode y del sistema.",
+  "css": ["style.css"]
+}

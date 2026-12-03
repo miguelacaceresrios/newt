@@ -1,0 +1,37 @@
+/* Animaciones sutiles (≤ 120 ms, una sola vez al aparecer).
+   VSCode ya anima el quick input y el hover; aquí se completa lo que no anima.
+   .monaco-enable-motion la pone VSCode solo si el usuario NO pidió reducir movimiento
+   (workbench.reduceMotion / ajuste del sistema): si no está, no se anima nada.
+   Además se exige prefers-reduced-motion: no-preference por si una versión cambia la clase. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes newt-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-3px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes newt-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Menús contextuales: el contenedor se crea al abrir, así que la animación corre una vez. */
+  .monaco-workbench.monaco-enable-motion .context-view .monaco-menu-container {
+    animation: newt-pop 110ms ease-out;
+    transform-origin: top left;
+  }
+
+  /* Autocompletado: solo opacidad (sin desplazamiento) para no distraer al escribir. */
+  .monaco-workbench.monaco-enable-motion .monaco-editor .suggest-widget {
+    animation: newt-fade 90ms ease-out;
+  }
+}

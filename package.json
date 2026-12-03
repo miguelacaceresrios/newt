@@ -1,0 +1,264 @@
+{
+  "name": "newt",
+  "displayName": "Newt",
+  "description": "Personalización profunda de la UI de VSCode (más allá de temas) mediante skins componibles inyectadas en el workbench.",
+  "version": "0.0.1",
+  "publisher": "isometrical",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "vscode": "^1.95.0",
+    "node": ">=22"
+  },
+  "categories": [
+    "Themes",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "newt.menu",
+        "title": "Menú",
+        "category": "Newt",
+        "icon": "$(paintcan)"
+      },
+      {
+        "command": "newt.install",
+        "title": "Activar",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.toggle",
+        "title": "Pausar / reanudar",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.chooseSkins",
+        "title": "Elegir skins…",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.setWallpaper",
+        "title": "Elegir wallpaper…",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.clearWallpaper",
+        "title": "Quitar wallpaper",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.reload",
+        "title": "Reaplicar skins",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.doctor",
+        "title": "Diagnóstico",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.openGuide",
+        "title": "Guía de inicio",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.uninstall",
+        "title": "Desinstalar (restaurar VSCode)",
+        "category": "Newt"
+      }
+    ],
+    "configuration": {
+      "title": "Newt",
+      "properties": {
+        "newt.skins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "application",
+          "markdownDescription": "IDs de skins activas, en orden de aplicación (la última gana en conflictos). Más cómodo: comando **Newt: Elegir skins…**"
+        },
+        "newt.autoReinject": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Reaplicar automáticamente las skins tras una actualización de VSCode."
+        },
+        "newt.fixChecksums": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Actualizar el checksum de workbench.html en product.json para evitar el aviso de instalación corrupta."
+        },
+        "newt.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Mostrar el icono de Newt en la barra de estado."
+        },
+        "newt.wallpaper.image": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "markdownDescription": "Ruta absoluta a la imagen de fondo. Más cómodo: comando **Newt: Elegir wallpaper…**"
+        },
+        "newt.wallpaper.opacity": {
+          "type": "number",
+          "default": 0.12,
+          "minimum": 0,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Opacidad de la imagen de fondo (0 = invisible, 1 = opaca). Valores bajos mantienen el código legible."
+        },
+        "newt.wallpaper.size": {
+          "type": "string",
+          "enum": [
+            "cover",
+            "contain",
+            "auto"
+          ],
+          "enumDescriptions": [
+            "Cubre toda la ventana (puede recortar la imagen)",
+            "Imagen completa, sin recortar",
+            "Tamaño original de la imagen"
+          ],
+          "default": "cover",
+          "scope": "application",
+          "description": "Cómo se ajusta la imagen de fondo a la ventana."
+        },
+        "newt.wallpaper.position": {
+          "type": "string",
+          "enum": [
+            "center",
+            "top",
+            "bottom",
+            "left",
+            "right"
+          ],
+          "enumDescriptions": [
+            "Centrada",
+            "Pegada arriba",
+            "Pegada abajo",
+            "Pegada a la izquierda",
+            "Pegada a la derecha"
+          ],
+          "default": "center",
+          "scope": "application",
+          "description": "Qué parte de la imagen se mantiene visible cuando no cabe entera."
+        },
+        "newt.wallpaper.blur": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 40,
+          "scope": "application",
+          "description": "Desenfoque de la imagen de fondo, en píxeles (0 = nítida). Un poco de desenfoque ayuda a leer el código."
+        }
+      }
+    },
+    "walkthroughs": [
+      {
+        "id": "welcome",
+        "title": "Empieza con Newt",
+        "description": "Personaliza VSCode en un minuto, sin romper nada.",
+        "steps": [
+          {
+            "id": "activate",
+            "title": "Activa Newt",
+            "description": "Newt modifica un archivo interno de VSCode, siempre con backup y de forma reversible.\n[Activar Newt](command:newt.install)",
+            "media": {
+              "markdown": "media/walkthrough/activate.md"
+            },
+            "completionEvents": [
+              "onContext:newt.enabled"
+            ]
+          },
+          {
+            "id": "skins",
+            "title": "Elige tus skins",
+            "description": "Marca las que quieras; puedes combinarlas y cambiarlas cuando quieras.\n[Elegir skins](command:newt.chooseSkins)",
+            "media": {
+              "markdown": "media/walkthrough/skins.md"
+            },
+            "completionEvents": [
+              "onCommand:newt.chooseSkins"
+            ]
+          },
+          {
+            "id": "wallpaper",
+            "title": "Pon un wallpaper",
+            "description": "Elige una imagen y su intensidad. Newt activa la skin por ti.\n[Elegir wallpaper](command:newt.setWallpaper)",
+            "media": {
+              "markdown": "media/walkthrough/wallpaper.md"
+            },
+            "completionEvents": [
+              "onContext:newt.hasWallpaper"
+            ]
+          },
+          {
+            "id": "reload",
+            "title": "Recarga para verlo",
+            "description": "Los cambios se ven al recargar la ventana. Tus archivos abiertos se conservan.\n[Recargar ventana](command:workbench.action.reloadWindow)",
+            "media": {
+              "markdown": "media/walkthrough/reload.md"
+            },
+            "completionEvents": [
+              "onCommand:workbench.action.reloadWindow"
+            ]
+          },
+          {
+            "id": "help",
+            "title": "Si algo va mal",
+            "description": "Pausa, diagnostica o restaura VSCode con un clic.\n[Diagnóstico](command:newt.doctor)",
+            "media": {
+              "markdown": "media/walkthrough/help.md"
+            },
+            "completionEvents": [
+              "onCommand:newt.doctor"
+            ]
+          }
+        ]
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "newt.clearWallpaper",
+          "when": "newt.hasWallpaper"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.runtime.json && tsc -p tsconfig.test.json",
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "vscode:uninstall": "node ./dist/uninstall.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.95.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.24.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

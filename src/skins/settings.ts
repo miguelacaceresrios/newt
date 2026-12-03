@@ -1,0 +1,119 @@
+// Convierte settings newt.* en valores CSS seguros. VSCode NO valida en tiempo de ejecución
+// lo que el usuario escribe en settings.json, así que aquí se valida todo: un valor raro se
+// sustituye por el default con un aviso, nunca llega tal cual al CSS inyectado.
+// Funciones puras salvo `stat` (inyectado para poder testear sin disco).
+
+import { createHash } from "node:crypto";
+import * as path from "node:path";
+import type { Asset } from "../core/assets";
+
+/** Algo ligado a un setting concreto: solo importa si alguna skin activa lo usa. */
+export interface ForSetting {
+  setting: string;
+}
+
+export interface ResolvedSettings {
+  /** clave de setting → valor CSS ya validado. */
+  values: Map<string, string>;
+  assets: (Asset & ForSetting)[];
+  warnings: (ForSetting & { message: string })[];
+}
+
+export interface FileStat {
+  size: number;
+  mtimeMs: number;
+}
+
+export interface ResolveEnv {
+  homeDir: string;
+  stat(p: string): Promise<FileStat | null>;
+}
+
+export const WALLPAPER_DEFAULTS = { opacity: 0.12, size: "cover", position: "center", blur: 0 } as const;
+export const WALLPAPER_POSITIONS = ["center", "top", "bottom", "left", "right"] as const;
+const SIZES = new Set(["cover", "contain", "auto"]);
+const POSITIONS = new Set<string>(WALLPAPER_POSITIONS);
+const MAX_BLUR_PX = 40;
+/** A partir de aquí se avisa: la imagen se carga en cada ventana al arrancar. */
+export const LARGE_IMAGE_BYTES = 8 * 1024 * 1024;
+const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".svg"]);
+
+/** newt.wallpaper.opacity → --newt-wallpaper-opacity */
+export function cssVarName(settingKey: string): string {
+  return "--" + settingKey.replace(/\./g, "-");
+}
+
+/** Normaliza la ruta tal y como la suele pegar un usuario: con comillas, ~ o ${userHome}. */
+export function normalizeImagePath(input: string, homeDir: string): string {
+  let p = input.trim().replace(/^["']|["']$/g, "");
+  if (p === "~" || p.startsWith("~/") || p.startsWith("~\\")) p = path.join(homeDir, p.slice(1));
+  p = p.replace(/\$\{userHome\}/g, homeDir);
+  return p;
+}
+
+export async function resolveSettings(raw: Record<string, unknown>, env: ResolveEnv): Promise<ResolvedSettings> {
+  const values = new Map<string, string>();
+  const assets: ResolvedSettings["assets"] = [];
+  const warnings: ResolvedSettings["warnings"] = [];
+  const warn = (setting: string, message: string) => warnings.push({ setting, message });
+
+  // newt.wallpaper.opacity
+  const OPACITY = "newt.wallpaper.opacity";
+  const opacity = raw[OPACITY];
+  let op: number = WALLPAPER_DEFAULTS.opacity;
+  if (typeof opacity === "number" && Number.isFinite(opacity)) op = Math.min(1, Math.max(0, opacity));
+  else if (opacity !== undefined) warn(OPACITY, `${OPACITY} debe ser un número entre 0 y 1; se usa ${op}.`);
+  values.set(OPACITY, String(op));
+
+  // newt.wallpaper.size
+  const SIZE = "newt.wallpaper.size";
+  const size = raw[SIZE];
+  let sz: string = WALLPAPER_DEFAULTS.size;
+  if (typeof size === "string" && SIZES.has(size)) sz = size;
+  else if (size !== undefined) warn(SIZE, `${SIZE} debe ser cover, contain o auto; se usa ${sz}.`);
+  values.set(SIZE, sz);
+
+  // newt.wallpaper.position
+  const POSITION = "newt.wallpaper.position";
+  const position = raw[POSITION];
+  let pos: string = WALLPAPER_DEFAULTS.position;
+  if (typeof position === "string" && POSITIONS.has(position)) pos = position;
+  else if (position !== undefined) warn(POSITION, `${POSITION} debe ser ${WALLPAPER_POSITIONS.join(", ")}; se usa ${pos}.`);
+  values.set(POSITION, pos);
+
+  // newt.wallpaper.blur (px)
+  const BLUR = "newt.wallpaper.blur";
+  const blur = raw[BLUR];
+  let bl: number = WALLPAPER_DEFAULTS.blur;
+  if (typeof blur === "number" && Number.isFinite(blur)) bl = Math.round(Math.min(MAX_BLUR_PX, Math.max(0, blur)));
+  else if (blur !== undefined) warn(BLUR, `${BLUR} debe ser un número de píxeles entre 0 y ${MAX_BLUR_PX}; se usa ${bl}.`);
+  values.set(BLUR, `${bl}px`);
+
+  // newt.wallpaper.image → se copia junto a workbench.html y se referencia relativa (D-005)
+  const IMAGE = "newt.wallpaper.image";
+  const image = raw[IMAGE];
+  if (typeof image === "string" && image.trim() !== "") {
+    const file = normalizeImagePath(image, env.homeDir);
+    const ext = path.extname(file).toLowerCase();
+    const stat = path.isAbsolute(file) ? await env.stat(file) : null;
+    if (!path.isAbsolute(file)) {
+      warn(IMAGE, `La ruta del wallpaper debe ser absoluta: ${file}`);
+    } else if (!IMAGE_EXT.has(ext)) {
+      warn(IMAGE, `Formato de imagen no soportado (${ext || "sin extensión"}). Usa png, jpg, gif, webp, avif, bmp o svg.`);
+    } else if (!stat) {
+      warn(IMAGE, `No se encontró la imagen del wallpaper: ${file}`);
+    } else {
+      // El nombre cambia si cambia el archivo: evita que VSCode muestre una versión cacheada.
+      const id = createHash("sha256").update(`${file}|${stat.size}|${stat.mtimeMs}`).digest("hex").slice(0, 10);
+      const name = `newt-asset-wallpaper-${id}${ext}`;
+      assets.push({ setting: IMAGE, source: file, name });
+      values.set(IMAGE, `url("./${name}")`);
+      if (stat.size > LARGE_IMAGE_BYTES) {
+        const mb = (stat.size / 1024 / 1024).toFixed(1);
+        warn(IMAGE, `La imagen del wallpaper pesa ${mb} MB: puede retrasar la apertura de cada ventana. Mejor una de menos de 8 MB (jpg o webp).`);
+      }
+    }
+  }
+
+  return { values, assets, warnings };
+}

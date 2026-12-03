@@ -1,0 +1,6 @@
+/* Prueba visible e inofensiva: línea de 2px en la status bar.
+   Si se ve, la inyección funciona. Sin !important: VSCode no define box-shadow en
+   .part.statusbar (verificado en 1.145) y este bloque va después de su CSS. */
+.monaco-workbench .part.statusbar {
+  box-shadow: inset 0 2px 0 0 #ff2bd6;
+}
