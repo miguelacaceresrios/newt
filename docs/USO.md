@@ -36,6 +36,7 @@ Todo se puede hacer desde los comandos, pero también desde `settings.json` (sol
 ## Si algo va mal
 
 - **No tengo permisos**: VSCode está instalado para todos los usuarios (Program Files, /Applications, /usr/share). Instálalo en modo usuario o da permiso de escritura a esa carpeta. Newt nunca pide permisos de administrador por su cuenta.
+- **«Your Code installation appears to be corrupt»**: cierra VSCode del todo y vuelve a abrirlo: el aviso desaparece. VSCode solo lee el checksum al arrancar, no al recargar una ventana.
 - **Algo se ve raro**: `Newt: Pausar` → recargar. Si se arregla, es una skin; `Newt: Diagnóstico` ayuda a ver cuál.
 - **Uso otra extensión de personalización** (Custom CSS Loader, Background…): pueden convivir; el diagnóstico avisa si detecta sus cambios.
 

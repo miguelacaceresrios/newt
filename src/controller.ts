@@ -27,6 +27,13 @@ const KEY_CONSENTED = "newt.consented";
 const KEY_ONBOARDED = "newt.onboarded";
 const KEY_COMMIT = "newt.lastCommit";
 
+/**
+ * VSCode lee product.json al arrancar, no al recargar una ventana: hasta que se cierra del todo
+ * compara workbench.html con el checksum viejo y puede avisar de "instalación corrupta" (D-012).
+ */
+const RESTART_HINT =
+  " Si VSCode dice que la instalación está corrupta, ciérralo del todo y vuelve a abrirlo: el aviso desaparece.";
+
 /** Quién pide aplicar: cambia qué avisos se muestran. */
 type Trigger = "user" | "config" | "startup";
 
@@ -35,6 +42,11 @@ interface Build {
   assets: Asset[];
   active: string[];
   warnings: string[];
+}
+
+/** Hash que debe haber en disco: sin skins activas no se inyecta ningún bloque. */
+function desiredHash(css: string): string | null {
+  return css === "" ? null : hashCss(css);
 }
 
 /** "?" = no se sabe qué cargó esta ventana (el archivo cambió mientras arrancaba). */
@@ -178,7 +190,7 @@ export class Newt implements vscode.Disposable {
     const build = await this.build(readConfig());
     this.activeSkins = build.active;
     this.render();
-    if (hashCss(build.css) !== this.diskHash) {
+    if (desiredHash(build.css) !== this.diskHash) {
       const pick = await vscode.window.showWarningMessage(
         updated
           ? "VSCode se actualizó y tus skins de Newt ya no están aplicadas."
@@ -206,24 +218,29 @@ export class Newt implements vscode.Disposable {
       const paths = await this.requirePaths();
       const cfg = readConfig();
       const build = await this.build(cfg);
-      const outcome = await applyPatch(paths, {
-        css: build.css,
-        assets: build.assets,
-        fixChecksums: cfg.fixChecksums,
-        newtVersion: this.version,
-      });
+      // Sin skins no hay nada que inyectar: VSCode se deja (o se devuelve a) su estado original.
+      const outcome =
+        build.css === ""
+          ? await removePatch(paths, { deleteBackups: false })
+          : await applyPatch(paths, {
+              css: build.css,
+              assets: build.assets,
+              fixChecksums: cfg.fixChecksums,
+              newtVersion: this.version,
+            });
       log.info(`aplicado (${trigger}): ${outcome.changed ? "cambios escritos" : "sin cambios"} · skins: ${build.active.join(", ") || "ninguna"}`);
       await addRecord(paths.appRoot).catch((err: unknown) => log.warn(`no se pudo registrar la instalación: ${String(err)}`));
       await this.ctx.globalState.update(KEY_COMMIT, parseProductInfo(await readText(paths.productJson)).commit);
 
       this.lastError = undefined;
       this.activeSkins = build.active;
-      this.diskHash = hashCss(build.css);
+      this.diskHash = desiredHash(build.css);
       this.render();
       this.reportWarnings(build.warnings);
 
       if (this.needsReload && (outcome.changed || trigger !== "config")) {
-        void this.promptReload(this.reloadMessage(trigger, updated, outcome.changed));
+        const hint = outcome.changed && cfg.fixChecksums ? RESTART_HINT : "";
+        void this.promptReload(this.reloadMessage(trigger, updated, outcome.changed) + hint);
       } else if (trigger === "user" && !this.needsReload) {
         vscode.window.setStatusBarMessage("$(check) Newt: todo está aplicado", 3000);
       }
@@ -283,7 +300,7 @@ export class Newt implements vscode.Disposable {
         this.lastError = undefined;
         this.activeSkins = [];
         this.render();
-        if (this.needsReload) void this.promptReload("Newt en pausa. Recarga la ventana para volver al aspecto original.");
+        if (this.needsReload) void this.promptReload("Newt en pausa. Recarga la ventana para volver al aspecto original." + RESTART_HINT);
       } catch (err) {
         void showError(err, () => this.pause());
       }
@@ -311,7 +328,7 @@ export class Newt implements vscode.Disposable {
         this.activeSkins = [];
         this.render();
         void this.promptReload(
-          "VSCode quedó restaurado. Recarga la ventana para terminar; después puedes desinstalar la extensión si quieres.",
+          "VSCode quedó restaurado. Recarga la ventana para terminar; después puedes desinstalar la extensión si quieres." + RESTART_HINT,
           !this.needsReload,
         );
       } catch (err) {
@@ -345,7 +362,7 @@ export class Newt implements vscode.Disposable {
       inspection,
       enabled: this.enabled,
       state: this.state,
-      desiredHash: build ? hashCss(build.css) : undefined,
+      desiredHash: build ? (desiredHash(build.css) ?? undefined) : undefined,
       config: cfg,
       available: [...registry.skins.keys()],
       active: build?.active ?? [],

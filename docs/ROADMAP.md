@@ -4,16 +4,16 @@ Prioridad guiada por la experiencia de usuario: primero que **nunca se rompa nad
 
 ## Ahora
 
-1. **Validar F1 con `F5`:** activar → recargar → se ve la línea de la skin `test`; pausar → recargar → sin aviso de corrupción y `workbench.html` idéntico al original.
-2. **Validar F2 con `F5`:** wallpaper (posición, desenfoque, que no tape menús ni notificaciones) y las skins `scrollbar`, `tabs`, `motion`.
-3. **Primer commit** (el repo tiene `git init` pero ninguno).
-4. **Decidir licencia y `repository`**, que bloquean F4.
-5. Con eso cerrado, arrancar **F3**.
+1. ~~Licencia~~ → MIT.
+2. **Publisher:** `isometrical` no existe en el Marketplace; crearlo o usar `miguelacaceresr`.
+3. **Subir el repo a GitHub** (`main`): las imágenes y enlaces del README apuntan ahí.
+4. Probar en macOS y Linux. Decidir qué hacer con `tabs`, que no se nota en 1.151.
+5. Publicar y después arrancar **F3**.
 
 ## F0 — Base ✅
 - [x] Estructura del repo, config TS/esbuild y documentación
 
-## F1 — newt-core + confianza (tier S) ✅ código · ⏳ validación manual
+## F1 — newt-core + confianza (tier S) ✅
 - [x] `workbench.ts`: rutas desde la clave de checksum + sondeo de candidatos
 - [x] `backup.ts`: backup limpio ligado al commit de VSCode
 - [x] `patcher.ts`: insertar/quitar bloque, idempotente, respeta CRLF, CSS escapado
@@ -26,9 +26,9 @@ Prioridad guiada por la experiencia de usuario: primero que **nunca se rompa nad
 - [x] Primer uso guiado (onboarding + consentimiento)
 - [x] Errores con acción (permisos, versión no soportada, ventana ocupada)
 - [x] Reinyección automática tras update de VSCode con un único aviso
-- [ ] **Validación manual** (F5): install → reload → se ve la línea de la skin `test`; pausa → reload → sin aviso de corrupción y archivo idéntico
+- [x] Validación en VSCode 1.151 limpio (Windows): se ve la skin `test`; pausa, desinstalar y hook dejan los archivos idénticos. El aviso de corrupción sale al recargar y se va al reiniciar (D-012)
 
-## F2 — Comodidad (tier A) ✅ código · ⏳ validación manual
+## F2 — Comodidad (tier A) ✅
 - [x] `registry.ts` + validación de `skin.json`
 - [x] `compose.ts` con orden, conflictos y CSS vars desde settings validados
 - [x] Skin `wallpaper` (D-005) con ocultación en alto contraste
@@ -43,7 +43,8 @@ Prioridad guiada por la experiencia de usuario: primero que **nunca se rompa nad
 - [x] Wallpaper: posición, desenfoque, aviso de imagen pesada
 - [x] Aviso único si otra extensión parchea el workbench
 - [x] Test que hace cumplir las reglas de SKINS.md
-- [ ] **Validación manual** del wallpaper (posición, desenfoque, z-index frente a menús y notificaciones) y de las skins `scrollbar`, `tabs`, `motion`
+- [x] Validación del wallpaper (frente a menús y notificaciones) y de `scrollbar`, `tabs`, `motion` en 1.151
+- [ ] Revisar a la vista `newt.wallpaper.position` y `size`
 
 ## F3 — newt-live, pulido y skins de usuario (tier B)
 - [ ] WebSocket loopback con token (CSP `connect-src ws:` validada): ver cambios sin "Reload Window"
@@ -54,8 +55,9 @@ Prioridad guiada por la experiencia de usuario: primero que **nunca se rompa nad
 - [ ] Más skins: titlebar, sidebar, paneles flotantes
 
 ## F4 — Publicación
-- [ ] Licencia (`LICENSE`) y campo `repository` en package.json
-- [ ] Icono, README de marketplace, capturas/video
+- [x] `repository`, icono, banner, palabras clave y capturas en el README
+- [x] Licencia MIT
+- [ ] Publisher
 - [ ] `.vsix` y/o Marketplace + Open VSX
 
 ## Fuera de alcance (tier D)

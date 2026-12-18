@@ -5,6 +5,5 @@
 !CHANGELOG.md
 !LICENSE
 !dist/*.js
-!runtime/**
 !skins/**
 !media/**

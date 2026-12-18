@@ -4,8 +4,28 @@
   "description": "Personalización profunda de la UI de VSCode (más allá de temas) mediante skins componibles inyectadas en el workbench.",
   "version": "0.0.1",
   "publisher": "isometrical",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1b1147",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/miguelacaceresrios/newt.git"
+  },
+  "bugs": {
+    "url": "https://github.com/miguelacaceresrios/newt/issues"
+  },
+  "homepage": "https://github.com/miguelacaceresrios/newt#readme",
+  "keywords": [
+    "wallpaper",
+    "background",
+    "custom css",
+    "scrollbar",
+    "tabs"
+  ],
   "engines": {
     "vscode": "^1.95.0",
     "node": ">=22"

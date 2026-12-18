@@ -2,6 +2,6 @@
   "id": "test",
   "name": "Test",
   "version": "0.0.1",
-  "description": "Skin mínima para validar que la inyección funciona (F1).",
+  "description": "Línea rosa en la barra de estado, para comprobar que Newt funciona.",
   "css": ["style.css"]
 }

@@ -18,7 +18,15 @@
 - `test/skin-rules.test.ts`: las reglas de docs/SKINS.md se comprueban en todas las skins.
 - Tests (51) con fixtures reales de VSCode 1.145.3; configuración de depuración F5.
 
+### Fixed
+- `scrollbar`: las barras de listas y paneles (8px) quedaban invisibles en VSCode 1.151.
+- `motion`: los menús contextuales del editor no se animaban (shadow DOM).
+- `test`: la línea rosa no se veía con la interfaz moderna de VSCode.
+- Activar sin elegir skins ya no modifica VSCode ni pide recargar.
+- El mensaje de recarga explica el aviso de «instalación corrupta» y cómo quitarlo.
+
 ### Changed
+- Icono, `repository`, palabras clave y banner para el Marketplace; `runtime/` ya no se incluye en el `.vsix`.
 - Settings con `scope: application`; la extensión corre siempre en local (`extensionKind: ui`).
 - Node ≥ 22 para desarrollo; `@types/vscode` fijado a 1.95 para no usar APIs más nuevas que el mínimo soportado.
 - La skin `test` ya no usa `!important`.

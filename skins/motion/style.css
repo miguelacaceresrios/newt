@@ -30,6 +30,13 @@
     transform-origin: top left;
   }
 
+  /* Menús que VSCode dibuja dentro de un shadow DOM (p. ej. clic derecho en el editor): el CSS
+     de la página no entra ahí, así que se anima el contenedor externo. Solo opacidad: un
+     transform cambiaría la posición de los menús (position: fixed). Verificado en 1.151. */
+  .monaco-workbench.monaco-enable-motion .shadow-root-host {
+    animation: newt-fade 110ms ease-out;
+  }
+
   /* Autocompletado: solo opacidad (sin desplazamiento) para no distraer al escribir. */
   .monaco-workbench.monaco-enable-motion .monaco-editor .suggest-widget {
     animation: newt-fade 90ms ease-out;

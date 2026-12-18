@@ -63,6 +63,7 @@ Todos junto a `workbench.html` o `product.json`, y todos con prefijo reconocible
 `product.json → checksums` contiene sha256 (base64 sin `=`) de archivos del core, incluido `workbench.html`. Si no coincide, VSCode muestra *"installation appears to be corrupt"*.
 
 - Con `newt.fixChecksums: true`: se recalcula **solo** la entrada de `workbench.html`, editando el texto.
+- VSCode lee `product.json` al arrancar el proceso principal: tras **recargar** una ventana compara con el valor viejo y muestra el aviso; tras **reiniciar** VSCode ya no (D-012).
 - Uninstall escribe el checksum del archivo limpio: si este es el original, coincide con el valor original (D-010).
 
 ## Actualizaciones de VSCode

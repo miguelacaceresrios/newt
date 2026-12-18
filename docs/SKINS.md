@@ -42,6 +42,8 @@ Una skin es una carpeta `skins/<id>/` con un `skin.json` y sus recursos.
 - Nada que bloquee eventos: capas decorativas con `pointer-events: none`.
 - Accesibilidad: con temas de alto contraste (`.monaco-workbench.hc-black`, `.hc-light`) las capas decorativas se ocultan.
 - Animaciones solo dentro de `@media (prefers-reduced-motion: no-preference)` y bajo `.monaco-workbench.monaco-enable-motion` (VSCode quita esa clase si el usuario activa «Reducir movimiento»). Cortas (≤ 150 ms) y una sola vez.
+- Los menús contextuales del editor viven en un shadow DOM: el CSS de la página no entra. Solo se puede actuar sobre el contenedor `.shadow-root-host`.
+- Los sliders miden 8px en listas y 14px/12px en el editor: un borde de la mitad o más los hace invisibles.
 - Antes de escribir un selector, comprobarlo en `out/vs/workbench/workbench.desktop.main.css` de una instalación real y anotar la versión en un comentario.
 - Las reglas de esta sección las verifica `test/skin-rules.test.ts` sobre todas las skins.
 
@@ -55,7 +57,7 @@ Una skin es una carpeta `skins/<id>/` con un `skin.json` y sus recursos.
 | `tabs` | F2 | Esquinas superiores redondeadas en las pestañas del editor |
 | `motion` | F2 | Aparición suave de menús contextuales y autocompletado |
 
-Selectores de `scrollbar`, `tabs` y `motion` verificados contra el CSS de VSCode 1.145; falta validación visual.
+Validadas a la vista en VSCode 1.151 (Windows, interfaz moderna). `tabs` apenas se nota ahí: VSCode ya redondea las pestañas.
 
 ## Wallpaper: cómo llega la imagen
 

@@ -60,6 +60,13 @@ test("las animaciones solo existen dentro de prefers-reduced-motion: no-preferen
   }
 });
 
+test("scrollbar: el borde general deja visible un slider de 8px (listas y paneles)", () => {
+  const css = readFileSync(path.join(SKINS_DIR, "scrollbar", "style.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const general = /\.monaco-workbench \.monaco-scrollable-element > \.scrollbar > \.slider \{[^}]*border:\s*(\d+)px/.exec(css);
+  assert.ok(general, "no se encontró la regla general del slider");
+  assert.ok(8 - 2 * Number(general[1]) >= 3, "el slider de 8px quedaría invisible");
+});
+
 test("las capas decorativas (::before/::after) no capturan eventos", async () => {
   for (const { id, file, css } of await allSkinCss()) {
     const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
