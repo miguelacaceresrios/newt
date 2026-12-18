@@ -2,61 +2,60 @@
 
 # Newt
 
-Personaliza la UI de VSCode de verdad (wallpaper, tabs, scrollbar, animaciones), más allá de lo que permite un tema de colores. Inyecta CSS en `workbench.html` a partir de **skins componibles**.
+Un tema de colores solo cambia colores. **Newt** cambia la interfaz de VSCode: pon un wallpaper detrás del código, scrollbars finos y menús que aparecen con suavidad. Activa solo lo que quieras y quítalo con un clic.
 
-![VSCode con la skin wallpaper](docs/images/wallpaper.png)
+![VSCode con un wallpaper de Newt](docs/images/wallpaper.png)
 
-> ⚠️ Newt modifica archivos de la instalación de VSCode. Siempre hace backup, y **Pausar** o **Desinstalar** dejan VSCode exactamente como estaba. Si al recargar sale «Your Code installation appears to be corrupt», cierra VSCode del todo y vuelve a abrirlo: el aviso desaparece. Más en [INJECTION.md](docs/INJECTION.md).
+## Empieza en un minuto
+
+1. Instala Newt y pulsa **Empezar** en el aviso de bienvenida.
+2. Marca las skins que quieras o elige una imagen de fondo.
+3. Pulsa **Recargar ahora**.
+
+Todo lo demás está en el icono del cubo de pintura de la barra de estado:
+
+![Menú de Newt](docs/images/menu.png)
 
 ## Skins
 
 | Skin | Qué hace |
 | --- | --- |
-| `wallpaper` | Imagen de fondo con intensidad, ajuste, posición y desenfoque |
-| `scrollbar` | Barras finas que se ensanchan al pasar el ratón |
-| `tabs` | Pestañas con esquinas redondeadas (con la interfaz moderna de VSCode 1.151 apenas cambia: ya las redondea) |
-| `motion` | Menús y autocompletado aparecen con suavidad (respeta «Reducir movimiento») |
-| `test` | Línea rosa en la barra de estado para comprobar que la inyección funciona |
+| **Wallpaper** | Imagen de fondo con intensidad, ajuste, posición y desenfoque |
+| **Scrollbar fino** | Barras finas y redondeadas que se ensanchan al pasar el ratón |
+| **Animaciones suaves** | Menús y autocompletado aparecen con suavidad; respeta «Reducir movimiento» |
+| **Pestañas redondeadas** | Esquinas suaves en las pestañas (en VSCode reciente apenas se nota: ya vienen redondeadas) |
+| **Test** | Una línea rosa en la barra de estado, para comprobar que Newt funciona |
 
-Los colores siguen saliendo de tu tema. Con temas de alto contraste, lo decorativo se apaga solo.
+Puedes combinarlas. Los colores siguen saliendo de tu tema y, con temas de alto contraste, lo decorativo se apaga solo.
 
-## Usar
+## Sin miedo a romper nada
 
-1. Instala la extensión → **Empezar** en el aviso de bienvenida.
-2. Marca las skins que quieras o elige un wallpaper.
-3. **Recargar ahora**.
+Para cambiar la interfaz, Newt añade un bloque de CSS a un archivo interno de VSCode. Por eso:
 
-Todo está en el icono 🎨 de la barra de estado:
+- **Antes de tocar nada guarda una copia**, y **Pausar** o **Desinstalar** dejan VSCode exactamente como estaba.
+- **Sobrevive a las actualizaciones:** cuando VSCode se actualiza, Newt vuelve a aplicar tus skins solo.
+- **Si desinstalas la extensión directamente**, Newt restaura VSCode al reiniciarlo.
 
-![Menú de Newt](docs/images/menu.png)
+> **¿«Your Code installation appears to be corrupt»?** Puede salir justo después de recargar. Cierra VSCode del todo y vuelve a abrirlo: el aviso desaparece. VSCode solo comprueba sus archivos al arrancar.
 
-Si dice **Recargar**, hay cambios esperando. Cuando VSCode se actualiza, Newt vuelve a aplicar las skins solo.
+## Comandos
 
-| Comando | Acción |
+| Comando | Qué hace |
 | --- | --- |
-| `Newt: Menú` | Todas las opciones |
-| `Newt: Pausar / reanudar` | Quita las skins sin desinstalar |
-| `Newt: Diagnóstico` | Rutas, permisos, checksum, backups y conflictos |
+| `Newt: Menú` | Todas las opciones en un sitio |
+| `Newt: Elegir skins…` | Activa o desactiva skins |
+| `Newt: Elegir wallpaper…` | Imagen de fondo e intensidad |
+| `Newt: Pausar / reanudar` | Quita las skins sin desinstalar (útil al compartir pantalla) |
+| `Newt: Diagnóstico` | Comprueba que todo esté bien |
 | `Newt: Desinstalar (restaurar VSCode)` | Deja VSCode como estaba |
 
-Lista completa de comandos, `settings.json` y solución de problemas en [USO.md](docs/USO.md).
+Todos los ajustes y la solución de problemas están en la [guía de uso](docs/USO.md).
 
-## Desarrollo
+## Requisitos
 
-Node ≥ 22.
+- VSCode 1.95 o posterior. Probado en Windows con VSCode 1.151.
+- VSCode instalado **para tu usuario**, no para todo el equipo. Si está en Program Files, `/Applications` o `/usr/share`, Newt te avisará de que no tiene permiso. Nunca pide permisos de administrador.
 
-```bash
-npm install
-npm run build        # o: npm run watch
-npm test             # 52 tests con fixtures reales de VSCode 1.145.3
-npm run typecheck
-npm run package      # genera el .vsix
-```
+## Licencia
 
-`F5` → "Run Newt (Extension Development Host)". Ojo: parchea tu VSCode real (se revierte con **Pausar** o **Desinstalar**).
-
-## Estado
-
-F1 y F2 están implementadas, con tests en verde y probadas en VSCode 1.151 (Windows). Falta probar macOS y Linux; después sigue F3 (recarga en vivo). Pendientes en [ROADMAP.md](docs/ROADMAP.md).
-
-Más: [arquitectura](docs/ARCHITECTURE.md) · [formato de skins](docs/SKINS.md) · [decisiones](docs/DECISIONS.md)
+[MIT](LICENSE). ¿Quieres colaborar? Mira [CONTRIBUTING.md](CONTRIBUTING.md).
