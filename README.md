@@ -1,61 +1,79 @@
-![Newt: wallpaper, tabs, scrollbar y animaciones para VSCode](docs/images/banner-spectrum.png)
+![Newt: wallpaper, tabs, scrollbar and animations for VSCode](docs/images/banner-spectrum.png)
 
 # Newt
 
-Un tema de colores solo cambia colores. **Newt** cambia la interfaz de VSCode: pon un wallpaper detrás del código, scrollbars finos y menús que aparecen con suavidad. Activa solo lo que quieras y quítalo con un clic.
+A color theme only changes colors. **Newt** changes the VSCode interface itself: a wallpaper behind your code, slim scrollbars, an accent on the active tab and menus that fade in. Turn on only what you like, see it instantly, and undo it with one click.
 
-![VSCode con un wallpaper de Newt](docs/images/wallpaper.png)
+> 🇪🇸 [Leer en español](README.es.md) · The interface is in Spanish for now; English is coming next.
 
-## Empieza en un minuto
+![VSCode with a Newt wallpaper](docs/images/wallpaper.png)
 
-1. Instala Newt y pulsa **Empezar** en el aviso de bienvenida.
-2. Marca las skins que quieras o elige una imagen de fondo.
-3. Pulsa **Recargar ahora**.
+## Get started in a minute
 
-Todo lo demás está en el icono del cubo de pintura de la barra de estado:
+1. Install Newt and click **Empezar** (Start) in the welcome message.
+2. Pick a preset or the skins you like, or choose a background image.
+3. Reload the window **once**. From then on, every change shows up instantly.
 
-![Menú de Newt](docs/images/menu.png)
+Everything lives behind the paint-bucket icon in the status bar.
+
+## Presets
+
+Move through the list and each preset previews live; **Enter** keeps it, **Esc** puts things back.
+
+![Newt presets](docs/images/presets.png)
+
+| Preset | What you get |
+| --- | --- |
+| **Minimal** | Slim scrollbars, tab accent and soft animations. No image. |
+| **Cozy** | A soft, slightly blurred wallpaper behind the whole window. |
+| **Focus** | A very faint wallpaper behind the code only, no animations. |
+| **Original** | No skins: VSCode as it ships. |
 
 ## Skins
 
-| Skin | Qué hace |
+| Skin | What it does |
 | --- | --- |
-| **Wallpaper** | Imagen de fondo con intensidad, ajuste, posición y desenfoque |
-| **Scrollbar fino** | Barras finas y redondeadas que se ensanchan al pasar el ratón |
-| **Animaciones suaves** | Menús y autocompletado aparecen con suavidad; respeta «Reducir movimiento» |
-| **Pestañas redondeadas** | Esquinas suaves en las pestañas (en VSCode reciente apenas se nota: ya vienen redondeadas) |
-| **Test** | Una línea rosa en la barra de estado, para comprobar que Newt funciona |
+| **Wallpaper** | Background image with intensity, fit, position and blur; behind the whole window or just the editor; a separate image for light themes; rotate several images |
+| **Slim scrollbar** | Thin, rounded scrollbars that widen on hover |
+| **Tab accent** | A colored underline on the active tab, in your theme's focus color |
+| **Soft animations** | Menus and suggestions fade in; respects "Reduce Motion" |
+| **Test** | A pink line on the status bar, to check that Newt works |
 
-Puedes combinarlas. Los colores siguen saliendo de tu tema y, con temas de alto contraste, lo decorativo se apaga solo.
+Colors still come from your theme, and with high-contrast themes the decorative layers switch off.
 
-## Sin miedo a romper nada
-
-Para cambiar la interfaz, Newt añade un bloque de CSS a un archivo interno de VSCode. Por eso:
-
-- **Antes de tocar nada guarda una copia**, y **Pausar** o **Desinstalar** dejan VSCode exactamente como estaba.
-- **Sobrevive a las actualizaciones:** cuando VSCode se actualiza, Newt vuelve a aplicar tus skins solo.
-- **Si desinstalas la extensión directamente**, Newt restaura VSCode al reiniciarlo.
-
-> **¿«Your Code installation appears to be corrupt»?** Puede salir justo después de recargar. Cierra VSCode del todo y vuelve a abrirlo: el aviso desaparece. VSCode solo comprueba sus archivos al arrancar.
-
-## Comandos
-
-| Comando | Qué hace |
+| Wallpaper only behind the editor | Light theme with its own image |
 | --- | --- |
-| `Newt: Menú` | Todas las opciones en un sitio |
-| `Newt: Elegir skins…` | Activa o desactiva skins |
-| `Newt: Elegir wallpaper…` | Imagen de fondo e intensidad |
-| `Newt: Pausar / reanudar` | Quita las skins sin desinstalar (útil al compartir pantalla) |
-| `Newt: Diagnóstico` | Comprueba que todo esté bien |
-| `Newt: Desinstalar (restaurar VSCode)` | Deja VSCode como estaba |
+| ![Wallpaper behind the editor only](docs/images/editor-only.png) | ![Light theme wallpaper](docs/images/light.png) |
 
-Todos los ajustes y la solución de problemas están en la [guía de uso](docs/USO.md).
+## Safe by design
 
-## Requisitos
+To change the interface, Newt adds a small loader to an internal VSCode file.
 
-- VSCode 1.95 o posterior. Probado en Windows con VSCode 1.151.
-- VSCode instalado **para tu usuario**, no para todo el equipo. Si está en Program Files, `/Applications` o `/usr/share`, Newt te avisará de que no tiene permiso. Nunca pide permisos de administrador.
+- **It backs up first.** Pausing removes the skins instantly; **Uninstall** restores VSCode byte for byte.
+- **It survives VSCode updates:** after an update Newt re-applies your skins on its own.
+- **Uninstalling the extension directly** also restores VSCode on the next restart.
 
-## Licencia
+> **"Your Code installation appears to be corrupt"?** It can show up right after activating Newt and reloading. Close VSCode completely and open it again: the warning goes away. VSCode only checks its files at startup, and switching skins never triggers it.
 
-[MIT](LICENSE). ¿Quieres colaborar? Mira [CONTRIBUTING.md](CONTRIBUTING.md).
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `Newt: Menú` | Every option in one place |
+| `Newt: Presets…` | Ready-made combinations, with live preview |
+| `Newt: Elegir skins…` | Turn skins on and off, with live preview |
+| `Newt: Elegir wallpaper…` | Background image and intensity |
+| `Newt: Pausar / reanudar` | Remove the skins instantly (handy when screen sharing) |
+| `Newt: Diagnóstico` | Checks that everything is fine |
+| `Newt: Desinstalar (restaurar VSCode)` | Puts VSCode back as it was |
+
+All settings and troubleshooting (in Spanish): [docs/USO.md](docs/USO.md).
+
+## Requirements
+
+- VSCode 1.95 or later. Tested on Windows with VSCode 1.151; macOS and Linux are not tested yet.
+- VSCode installed **for your user**, not system-wide. If it lives in Program Files, `/Applications` or `/usr/share`, Newt tells you it lacks permission; it never asks for admin rights. Snap and Flatpak installs are read-only and not supported.
+
+## License
+
+[MIT](LICENSE). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).

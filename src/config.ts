@@ -18,6 +18,10 @@ const SKIN_SETTINGS = [
   "newt.wallpaper.size",
   "newt.wallpaper.position",
   "newt.wallpaper.blur",
+  "newt.wallpaper.area",
+  "newt.wallpaper.imageLight",
+  "newt.wallpaper.images",
+  "newt.wallpaper.rotateMinutes",
 ] as const;
 
 export function readConfig(): NewtConfig {

@@ -1,7 +1,7 @@
 {
   "id": "tabs",
-  "name": "Pestañas redondeadas",
-  "version": "0.1.0",
-  "description": "Esquinas superiores redondeadas en las pestañas del editor, con un pequeño respiro entre ellas. Con la interfaz moderna de VSCode apenas se nota.",
+  "name": "Pestañas con acento",
+  "version": "0.2.0",
+  "description": "Subrayado de color en la pestaña activa (más tenue si el grupo no tiene el foco). Con la interfaz clásica, además, esquinas redondeadas.",
   "css": ["style.css"]
 }

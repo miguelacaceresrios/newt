@@ -16,28 +16,30 @@ Si ninguno existe → `NewtError("NOT_FOUND")` con la versión de VSCode en el m
 
 `product.json` está en `<appRoot>/product.json`.
 
-## Bloque inyectado
+## Cargador inyectado (D-014)
 
 ```html
-<!-- NEWT:BEGIN v=0.0.1 h=<sha256 del CSS, 12 hex> -->
-<style id="newt-skins">/* css compuesto */</style>
+<!-- NEWT:BEGIN v=2 h=<hash del cargador, 12 hex> -->
+<link rel="stylesheet" id="newt-skins-link" href="./newt-skins.css">
+<script src="./newt-runtime.js"></script>
 <!-- NEWT:END -->
 ```
+
+El bloque es **fijo**: el CSS de las skins está en `newt-skins.css`. Cambiar de skin, pausar o reanudar solo reescribe ese archivo, así que `workbench.html` y su checksum cambian una vez (al activar) y no con cada ajuste. `newt-runtime.js` lee `newt-skins.css` cada segundo mientras la ventana está visible y aplica los cambios en un `<style>` sin recargar; si fallara, el `<link>` cargado al arrancar sigue funcionando.
 
 - Se inserta justo antes del último `</html>`, usando el fin de línea del archivo (VSCode en Windows usa **CRLF**).
 - `install` = quitar bloque existente + insertar. Nunca dos bloques. Si el resultado es idéntico, no se escribe nada.
 - `uninstall` = quitar bloque. El archivo queda **byte a byte** igual (test `installer.test.ts`).
-- El CSS se escapa para que no pueda cerrar el `<style>` ni imitar los marcadores.
-- El hash `h=` permite saber, sin leer el CSS, si lo inyectado coincide con la configuración actual.
+- El hash `h=` identifica el cargador: si una ventana cargó otro, necesita recargar una vez (p. ej. al pasar de la 0.0.x, con CSS inline, a la 0.1).
 
-## CSP (validada en VSCode 1.145.3)
+## CSP (validada en VSCode 1.145.3 y 1.151)
 
 | Directiva | Valor relevante | Consecuencia |
 |---|---|---|
 | `style-src` | `'self' 'unsafe-inline'` | ✅ `<style>` inline funciona |
-| `script-src` | `'self' 'unsafe-eval' blob:` + Trusted Types | ❌ `<script>` inline no se ejecuta (D-007) |
+| `script-src` | `'self' 'unsafe-eval' blob:` + Trusted Types | ❌ `<script>` inline no se ejecuta (D-007) · ✅ `<script src>` junto a `workbench.html` sí (D-014) |
 | `img-src` | `'self' data: blob: https: …` | ✅ imágenes copiadas junto a `workbench.html` (D-005) |
-| `connect-src` | `'self' https: ws:` | ✅ WebSocket a loopback para newt-live (F3) |
+| `connect-src` | `'self' https: ws:` | ✅ `fetch` de `newt-skins.css` (origen `'self'`) para la recarga en vivo |
 
 ## Archivos que Newt crea
 
@@ -46,6 +48,7 @@ Todos junto a `workbench.html` o `product.json`, y todos con prefijo reconocible
 | Archivo | Cuándo | Se borra en |
 |---|---|---|
 | `workbench.html.newt-bak`, `product.json.newt-bak`, `newt-backup.json` | Primera escritura para un commit de VSCode | Desinstalar |
+| `newt-skins.css`, `newt-runtime.js` | Al activar | Desinstalar (en pausa `newt-skins.css` queda vacío) |
 | `newt-asset-*` | Skins con assets (wallpaper) | Pausar / Desinstalar / cuando dejan de usarse |
 | `newt.lock` | Durante una escritura | Al terminar (huérfano a los 15 s) |
 | `*.newt-tmp` | Durante una escritura atómica | Al terminar |

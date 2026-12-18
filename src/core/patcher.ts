@@ -1,10 +1,11 @@
-// Inyección y remoción del bloque NEWT en workbench.html. Funciones puras (sin disco).
+// Cargador de Newt en workbench.html. Funciones puras (sin disco).
 // Reglas (ver docs/INJECTION.md):
-//   - Bloque delimitado por <!-- NEWT:BEGIN v=<ver> h=<hash> --> … <!-- NEWT:END -->.
+//   - Bloque delimitado por <!-- NEWT:BEGIN v=<formato> h=<hash> --> … <!-- NEWT:END -->.
 //   - Se inserta justo antes del último </html>, con el fin de línea del propio archivo
 //     (VSCode en Windows usa CRLF): así removeBlock(insertBlock(x)) === x byte a byte.
 //   - Idempotente: insertBlock quita cualquier bloque previo antes de insertar.
-//   - Solo <style> inline: la CSP del workbench bloquea <script> inline (D-007).
+//   - El bloque es FIJO: solo enlaza newt-skins.css y newt-runtime.js (D-014). El CSS de las
+//     skins vive en ese archivo, así que cambiar de skin no toca workbench.html (ni su checksum).
 
 import { createHash } from "node:crypto";
 import { NewtError } from "./errors";
@@ -12,20 +13,18 @@ import { NewtError } from "./errors";
 const BEGIN = "<!-- NEWT:BEGIN";
 const END = "<!-- NEWT:END -->";
 
+/** Formato del cargador. Cambiarlo obliga a recargar las ventanas una vez. */
+export const LOADER_FORMAT = "2";
+export const SKINS_CSS = "newt-skins.css";
+export const RUNTIME_JS = "newt-runtime.js";
+
 // Nuevo RegExp en cada uso: los /g comparten lastIndex.
 const blockRe = () => /<!-- NEWT:BEGIN[^>]*-->[\s\S]*?<!-- NEWT:END -->(?:\r?\n)?/g;
 const infoRe = /<!-- NEWT:BEGIN v=(\S+) h=([0-9a-f]+) -->/;
 
-export interface Payload {
-  /** Versión de Newt que escribe el bloque. */
-  version: string;
-  /** CSS compuesto de las skins activas. */
-  css: string;
-}
-
 export interface BlockInfo {
+  /** Formato del cargador (o versión de Newt en bloques antiguos con CSS inline). */
   version: string;
-  /** Hash del CSS: permite saber si lo inyectado coincide con la config actual. */
   hash: string;
 }
 
@@ -37,25 +36,16 @@ export function hashCss(css: string): string {
   return createHash("sha256").update(css).digest("hex").slice(0, 12);
 }
 
-/** Neutraliza secuencias que cerrarían el <style> o confundirían los marcadores. */
-export function escapeCss(css: string): string {
-  return css
-    .replace(/<\/(style)/gi, "<\\/$1")
-    .replace(/<!--/g, "<\\!--")
-    .replace(/-->/g, "--\\>");
-}
+const LOADER_LINES = [
+  `<link rel="stylesheet" id="newt-skins-link" href="./${SKINS_CSS}">`,
+  `<script src="./${RUNTIME_JS}"></script>`,
+];
 
-export function buildBlock(payload: Payload, eol: "\r\n" | "\n"): string {
-  const body = escapeCss(payload.css).replace(/\r?\n/g, eol);
-  return (
-    [
-      `${BEGIN} v=${payload.version} h=${hashCss(payload.css)} -->`,
-      `<style id="newt-skins">`,
-      body,
-      `</style>`,
-      END,
-    ].join(eol) + eol
-  );
+/** Hash del cargador actual: lo que una ventana necesita haber cargado para ver Newt en vivo. */
+export const LOADER_HASH = hashCss(LOADER_LINES.join("\n"));
+
+export function buildBlock(eol: "\r\n" | "\n"): string {
+  return [`${BEGIN} v=${LOADER_FORMAT} h=${LOADER_HASH} -->`, ...LOADER_LINES, END].join(eol) + eol;
 }
 
 export function hasBlock(html: string): boolean {

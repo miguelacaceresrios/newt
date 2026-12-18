@@ -3,6 +3,7 @@
 
 import type { NewtConfig } from "../config";
 import type { Inspection } from "../core/installer";
+import { LOADER_FORMAT } from "../core/patcher";
 import type { InstallPaths } from "../core/workbench";
 import type { NewtState } from "./statusBar";
 
@@ -15,6 +16,7 @@ export interface DoctorInput {
   inspection: Inspection | undefined;
   enabled: boolean;
   state: NewtState;
+  /** Hash del CSS que debería haber en newt-skins.css según la config. */
   desiredHash: string | undefined;
   config: NewtConfig;
   available: string[];
@@ -61,10 +63,13 @@ export function buildReport(i: DoctorInput): string {
 
     out.push(``, `## Estado de Newt`, ``);
     line(i.enabled ? OK : INFO, `Newt está ${STATE_LABEL[i.state]}`);
-    if (!ins.block) line(INFO, "No hay bloque de Newt en workbench.html");
-    else if (i.enabled && i.desiredHash && ins.block.hash !== i.desiredHash)
+    if (!ins.block) line(INFO, "No hay cargador de Newt en workbench.html");
+    else if (ins.block.version !== LOADER_FORMAT)
+      line(WARN, "workbench.html tiene un cargador de una versión anterior de Newt", "Usa «Newt: Reaplicar skins» y recarga la ventana.");
+    else line(OK, `Cargador de Newt presente (formato ${ins.block.version})`);
+    if (ins.block && i.enabled && i.desiredHash && ins.cssHash !== i.desiredHash)
       line(WARN, "Lo aplicado no coincide con tu configuración actual", "Usa «Newt: Reaplicar skins».");
-    else line(OK, `Bloque de Newt presente (v${ins.block.version}, ${ins.block.hash})`);
+    else if (ins.cssHash) line(OK, `Skins aplicadas (newt-skins.css ${ins.cssHash})`);
 
     if (ins.checksum === "ok") line(OK, "Checksum de workbench.html correcto (sin aviso de instalación corrupta)");
     else if (ins.checksum === "absent") line(INFO, "product.json no tiene checksum para workbench.html (normal en algunos forks)");

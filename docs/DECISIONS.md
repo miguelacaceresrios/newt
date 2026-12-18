@@ -40,7 +40,14 @@ Node 20 llegó a fin de vida en abril de 2026. Los tests usan `node --test` con 
 Un cambio de config llega a todas las ventanas; solo la que tiene foco escribe. Un lock de archivo (`newt.lock`, huérfano a los 15 s) serializa escrituras. Cada ventana vigila `workbench.html` y, si cambia lo que ella cargó, muestra «Recargar» en la status bar en lugar de una notificación.
 
 ### D-012 — Aviso de «instalación corrupta» al recargar: se explica, no se oculta · aceptada · 2026-12-17
-Comprobado en 1.151: VSCode carga `product.json` (con los checksums) al arrancar el proceso principal. Tras aplicar y **recargar la ventana** compara `workbench.html` con el checksum viejo y avisa; tras **cerrar y abrir** VSCode no. Newt lo dice en el mensaje de recarga y en la documentación. Mejora posible: mover el CSS a un archivo propio (`newt-skins.css` con `<link>`), para que `workbench.html` solo cambie al activar y no con cada cambio de skin; implicaría revisar D-003.
+Comprobado en 1.151: VSCode carga `product.json` (con los checksums) al arrancar el proceso principal. Tras aplicar y **recargar la ventana** compara `workbench.html` con el checksum viejo y avisa; tras **cerrar y abrir** VSCode no. Newt lo dice en el mensaje de recarga y en la documentación. Resuelto en D-014: ahora solo pasa al activar o desinstalar.
 
 ### D-013 — Sin skins activas no se inyecta nada · aceptada · 2026-12-17
 Si el CSS compuesto está vacío se quita el bloque en lugar de escribir uno vacío: VSCode queda en su estado original y no se pide recargar sin motivo.
+
+### D-014 — Cargador fijo + CSS en archivo propio + recarga en vivo por sondeo · aceptada · 2026-12-18
+`workbench.html` lleva solo `<link href="./newt-skins.css">` y `<script src="./newt-runtime.js">` (origen `'self'`, permitido por la CSP; validado en 1.151). El CSS compuesto va en `newt-skins.css`. Consecuencias:
+- `workbench.html` y su checksum cambian al activar y al desinstalar, no con cada ajuste: el aviso de «corrupta» (D-012) deja de salir al cambiar de skin.
+- `newt-runtime.js` lee `newt-skins.css` cada segundo (solo con la ventana visible; `fetch` a `'self'`, archivo de pocos KB) y lo aplica en un `<style>`: los cambios se ven al instante en todas las ventanas. Se descarta el servidor WebSocket planeado para F3: más piezas (puerto, token) para el mismo resultado.
+- Pausar deja el cargador con un CSS vacío (instantáneo). «Desinstalar» es lo que restaura VSCode byte a byte.
+- Esto revisa D-003 (CSS inline) y D-007 (ahora sí hay JS, pero desde archivo y solo DOM).

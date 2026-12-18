@@ -1,8 +1,8 @@
 {
   "name": "newt",
   "displayName": "Newt",
-  "description": "Personalización profunda de la UI de VSCode (más allá de temas) mediante skins componibles inyectadas en el workbench.",
-  "version": "0.0.2",
+  "description": "Wallpaper, slim scrollbars, tab accents and soft animations for VSCode: composable skins with live preview, reversible with one click.",
+  "version": "0.1.0",
   "publisher": "miguelacaceresr",
   "license": "MIT",
   "private": true,
@@ -68,6 +68,11 @@
       {
         "command": "newt.chooseSkins",
         "title": "Elegir skins…",
+        "category": "Newt"
+      },
+      {
+        "command": "newt.presets",
+        "title": "Presets…",
         "category": "Newt"
       },
       {
@@ -188,6 +193,43 @@
           "maximum": 40,
           "scope": "application",
           "description": "Desenfoque de la imagen de fondo, en píxeles (0 = nítida). Un poco de desenfoque ayuda a leer el código."
+        },
+        "newt.wallpaper.area": {
+          "type": "string",
+          "enum": [
+            "window",
+            "editor"
+          ],
+          "enumDescriptions": [
+            "Detrás de toda la ventana",
+            "Solo detrás del editor de código"
+          ],
+          "default": "window",
+          "scope": "application",
+          "description": "Dónde se ve la imagen de fondo."
+        },
+        "newt.wallpaper.imageLight": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "markdownDescription": "Ruta absoluta a una imagen para **temas claros**. Vacío = se usa `#newt.wallpaper.image#` también con temas claros."
+        },
+        "newt.wallpaper.images": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "application",
+          "markdownDescription": "Varias imágenes para rotar (rutas absolutas). Si hay alguna, sustituye a `#newt.wallpaper.image#`. Ritmo en `#newt.wallpaper.rotateMinutes#`."
+        },
+        "newt.wallpaper.rotateMinutes": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 10080,
+          "scope": "application",
+          "markdownDescription": "Cada cuántos minutos cambia la imagen de `#newt.wallpaper.images#` (0 = siempre la primera; 60 = cada hora; 1440 = cada día)."
         }
       }
     },

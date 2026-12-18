@@ -2,7 +2,7 @@
 
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { NewtError } from "../core/errors";
+import { NewtError, readOnlyPackage } from "../core/errors";
 import { log } from "../util/log";
 
 export async function showError(err: unknown, retry?: () => unknown): Promise<void> {
@@ -18,6 +18,14 @@ export async function showError(err: unknown, retry?: () => unknown): Promise<vo
   switch (err.code) {
     case "NO_PERMISSION": {
       const dir = err.path ? path.dirname(err.path) : "";
+      const sandbox = readOnlyPackage(err.path ?? "");
+      if (sandbox) {
+        await vscode.window.showErrorMessage(
+          `Este VSCode viene de ${sandbox}, que instala la aplicación en modo solo lectura: Newt no puede ` +
+            "modificarla. Instala VSCode con el paquete .deb, .rpm o .tar.gz de code.visualstudio.com. No se cambió nada.",
+        );
+        return;
+      }
       const pick = await vscode.window.showErrorMessage(
         "Newt no tiene permiso para modificar la instalación de VSCode. Suele pasar cuando VSCode está " +
           "instalado para todos los usuarios (Program Files, /Applications, /usr/share). Puedes instalar " +

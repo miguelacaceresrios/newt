@@ -4,7 +4,7 @@
 
 import * as vscode from "vscode";
 import { Newt } from "./controller";
-import { chooseSkins, clearWallpaper, setWallpaper, showMenu } from "./ui/menu";
+import { chooseSkins, choosePreset, clearWallpaper, setWallpaper, showMenu } from "./ui/menu";
 import { initLog } from "./util/log";
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -17,6 +17,7 @@ export function activate(context: vscode.ExtensionContext): void {
     "newt.install": () => newt.enable(),
     "newt.toggle": () => (newt.enabled ? newt.pause() : newt.enable()),
     "newt.chooseSkins": () => chooseSkins(newt),
+    "newt.presets": () => choosePreset(newt),
     "newt.setWallpaper": () => setWallpaper(newt),
     "newt.clearWallpaper": () => clearWallpaper(newt),
     "newt.reload": () => (newt.enabled ? newt.apply("user") : newt.enable()),

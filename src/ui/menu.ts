@@ -1,10 +1,12 @@
 // Menú de Newt (clic en la status bar) y selectores: skins, wallpaper y opacidad.
 // Objetivo: que nadie tenga que editar settings.json a mano.
+// Con el cargador activo (D-014) los selectores enseñan cada opción al instante, antes de
+// guardarla; Esc devuelve lo que había.
 
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { readConfig, updateSetting } from "../config";
+import { readConfig, updateSetting, type NewtConfig } from "../config";
 import type { Newt } from "../controller";
 import { WALLPAPER_DEFAULTS } from "../skins/settings";
 
@@ -17,6 +19,8 @@ const separator = (label: string): Action => ({ label, kind: vscode.QuickPickIte
 export async function showMenu(newt: Newt): Promise<void> {
   const cfg = readConfig();
   const image = typeof cfg.raw["newt.wallpaper.image"] === "string" ? (cfg.raw["newt.wallpaper.image"] as string) : "";
+  const images = Array.isArray(cfg.raw["newt.wallpaper.images"]) ? (cfg.raw["newt.wallpaper.images"] as unknown[]) : [];
+  const editorOnly = cfg.raw["newt.wallpaper.area"] === "editor";
   const items: Action[] = [];
 
   if (newt.state === "pending") {
@@ -31,6 +35,7 @@ export async function showMenu(newt: Newt): Promise<void> {
       ? { label: "$(debug-pause) Pausar Newt", description: "VSCode vuelve a su aspecto original", run: () => newt.pause() }
       : { label: "$(play) Activar Newt", run: () => newt.enable() },
     separator("Personalizar"),
+    { label: "$(sparkle) Presets…", description: "combinaciones listas para usar", run: () => choosePreset(newt) },
     {
       label: "$(symbol-color) Elegir skins…",
       description: cfg.skins.join(", ") || "ninguna",
@@ -38,13 +43,20 @@ export async function showMenu(newt: Newt): Promise<void> {
     },
     {
       label: "$(file-media) Elegir wallpaper…",
-      description: image ? path.basename(image) : "sin imagen",
+      description: images.length > 1 ? `${images.length} imágenes que rotan` : image ? path.basename(image) : "sin imagen",
       run: () => setWallpaper(newt),
     },
   );
-  if (image) {
+  if (image || images.length > 0) {
     items.push(
       { label: "$(eye) Intensidad del wallpaper…", run: () => setOpacity(newt) },
+      {
+        label: editorOnly ? "$(window) Wallpaper en toda la ventana" : "$(code) Wallpaper solo detrás del editor",
+        description: editorOnly ? "ahora: solo el editor" : "ahora: toda la ventana",
+        run: () => setArea(newt, editorOnly ? "window" : "editor"),
+      },
+      { label: "$(color-mode) Imagen para tema claro…", run: () => setLightImage(newt) },
+      { label: "$(sync) Rotar varias imágenes…", run: () => setRotation(newt) },
       {
         label: "$(settings) Más ajustes del wallpaper",
         description: "ajuste, posición, desenfoque",
@@ -69,37 +81,144 @@ interface SkinItem extends vscode.QuickPickItem {
   id: string;
 }
 
-export async function chooseSkins(newt: Newt): Promise<void> {
-  const { skins } = await newt.registry();
-  const current = readConfig().skins;
-  const items: SkinItem[] = [...skins.values()].map(({ manifest }) => ({
-    id: manifest.id,
-    label: manifest.name,
-    description: manifest.id === "test" ? "prueba" : "",
-    detail: manifest.description,
-    picked: current.includes(manifest.id),
-  }));
-  const picked = await vscode.window.showQuickPick(items, {
-    canPickMany: true,
-    title: "Newt: elige tus skins",
-    placeHolder: "Marca las skins que quieres activar y pulsa Enter",
-  });
-  if (!picked) return;
-  if (!(await newt.ensureEnabled())) return;
-
-  const ids = picked.map((p) => p.id);
-  // Se conserva el orden previo y las nuevas van al final (la última gana en conflictos).
-  const order = [...current.filter((id) => ids.includes(id)), ...ids.filter((id) => !current.includes(id))];
-  await updateSetting("skins", order);
-
-  if (order.includes("wallpaper") && !readConfig().raw["newt.wallpaper.image"]) {
-    await setWallpaper(newt); // sin imagen el wallpaper no se ve: se pide directamente
-    return;
-  }
-  await newt.apply("user");
+/** Configuración actual con cambios encima, para enseñarla sin guardarla. */
+function withChanges(skins: string[], raw: Record<string, unknown> = {}): NewtConfig {
+  const cfg = readConfig();
+  return { ...cfg, skins, raw: { ...cfg.raw, ...raw } };
 }
 
-export async function setWallpaper(newt: Newt): Promise<void> {
+export function chooseSkins(newt: Newt): Promise<void> {
+  return new Promise((resolve) => {
+    void (async () => {
+      const { skins } = await newt.registry();
+      const current = readConfig().skins;
+      const items: SkinItem[] = [...skins.values()].map(({ manifest }) => ({
+        id: manifest.id,
+        label: manifest.name,
+        description: manifest.id === "test" ? "prueba" : "",
+        detail: manifest.description,
+      }));
+      // Se conserva el orden previo y las nuevas van al final (la última gana en conflictos).
+      const order = (sel: readonly SkinItem[]) => {
+        const ids = sel.map((p) => p.id);
+        return [...current.filter((id) => ids.includes(id)), ...ids.filter((id) => !current.includes(id))];
+      };
+
+      const qp = vscode.window.createQuickPick<SkinItem>();
+      qp.title = "Newt: elige tus skins";
+      qp.canSelectMany = true;
+      qp.matchOnDetail = true;
+      qp.items = items;
+      qp.selectedItems = items.filter((i) => current.includes(i.id));
+      qp.placeholder = newt.enabled
+        ? "Marca y desmarca: se ve al instante. Enter guarda, Esc deshace."
+        : "Marca las skins que quieres activar y pulsa Enter";
+
+      let accepted = false;
+      let previewed = false;
+      let timer: NodeJS.Timeout | undefined;
+      qp.onDidChangeSelection((sel) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          previewed = newt.preview(withChanges(order(sel))) || previewed;
+        }, 200);
+      });
+      qp.onDidAccept(() => {
+        accepted = true;
+        qp.hide();
+      });
+      qp.onDidHide(() => {
+        clearTimeout(timer);
+        const picked = order(qp.selectedItems);
+        qp.dispose();
+        void (async () => {
+          if (!accepted) {
+            if (previewed) await newt.apply("preview"); // vuelve a lo guardado
+            return;
+          }
+          if (!(await newt.ensureEnabled())) return;
+          await updateSetting("skins", picked);
+          const raw = readConfig().raw;
+          const hasImage = Boolean(raw["newt.wallpaper.image"]) || (Array.isArray(raw["newt.wallpaper.images"]) && raw["newt.wallpaper.images"].length > 0);
+          if (picked.includes("wallpaper") && !hasImage) {
+            await setWallpaper(newt); // sin imagen el wallpaper no se ve: se pide directamente
+            return;
+          }
+          await newt.apply("user");
+        })().finally(resolve);
+      });
+      qp.show();
+    })();
+  });
+}
+
+interface Preset extends vscode.QuickPickItem {
+  skins: string[];
+  wallpaper?: { opacity: number; blur: number; area: "window" | "editor" };
+}
+
+const PRESETS: Preset[] = [
+  { label: "$(sparkle) Minimal", detail: "Scrollbar fino, pestañas con acento y animaciones suaves. Sin imagen.", skins: ["scrollbar", "tabs", "motion"] },
+  {
+    label: "$(coffee) Cozy",
+    detail: "Wallpaper suave y algo desenfocado detrás de toda la ventana.",
+    skins: ["wallpaper", "scrollbar", "tabs", "motion"],
+    wallpaper: { opacity: 0.15, blur: 6, area: "window" },
+  },
+  {
+    label: "$(eye) Focus",
+    detail: "Wallpaper muy tenue solo detrás del código, sin animaciones.",
+    skins: ["wallpaper", "scrollbar"],
+    wallpaper: { opacity: 0.08, blur: 12, area: "editor" },
+  },
+  { label: "$(circle-slash) Original", detail: "Sin skins: VSCode tal como viene.", skins: [] },
+];
+
+const presetRaw = (p: Preset): Record<string, unknown> =>
+  p.wallpaper
+    ? { "newt.wallpaper.opacity": p.wallpaper.opacity, "newt.wallpaper.blur": p.wallpaper.blur, "newt.wallpaper.area": p.wallpaper.area }
+    : {};
+
+export function choosePreset(newt: Newt): Promise<void> {
+  return new Promise((resolve) => {
+    const qp = vscode.window.createQuickPick<Preset>();
+    qp.title = "Newt: presets";
+    qp.items = PRESETS;
+    qp.placeholder = newt.enabled ? "Muévete por la lista: cada preset se ve al instante. Enter lo guarda." : "Elige un preset";
+    let accepted = false;
+    let previewed = false;
+    qp.onDidChangeActive(([p]) => {
+      if (p) previewed = newt.preview(withChanges(p.skins, presetRaw(p))) || previewed;
+    });
+    qp.onDidAccept(() => {
+      accepted = true;
+      qp.hide();
+    });
+    qp.onDidHide(() => {
+      const preset = qp.activeItems[0];
+      qp.dispose();
+      void (async () => {
+        if (!accepted || !preset) {
+          if (previewed) await newt.apply("preview");
+          return;
+        }
+        if (!(await newt.ensureEnabled())) return;
+        for (const [key, value] of Object.entries(presetRaw(preset))) await updateSetting(key.replace(/^newt\./, ""), value);
+        await updateSetting("skins", preset.skins);
+        const raw = readConfig().raw;
+        const hasImage = Boolean(raw["newt.wallpaper.image"]) || (Array.isArray(raw["newt.wallpaper.images"]) && raw["newt.wallpaper.images"].length > 0);
+        if (preset.wallpaper && !hasImage) {
+          await setWallpaper(newt, false);
+          return;
+        }
+        await newt.apply("user");
+      })().finally(resolve);
+    });
+    qp.show();
+  });
+}
+
+export async function setWallpaper(newt: Newt, askOpacity = true): Promise<void> {
   const cfg = readConfig();
   const current = typeof cfg.raw["newt.wallpaper.image"] === "string" ? (cfg.raw["newt.wallpaper.image"] as string) : "";
   const uris = await vscode.window.showOpenDialog({
@@ -116,7 +235,7 @@ export async function setWallpaper(newt: Newt): Promise<void> {
   await updateSetting("wallpaper.image", file.fsPath);
   const skins = readConfig().skins;
   if (!skins.includes("wallpaper")) await updateSetting("skins", [...skins, "wallpaper"]);
-  if (!current) await pickOpacity(); // la primera vez se ofrece elegir intensidad
+  if (!current && askOpacity) await pickOpacity(); // la primera vez se ofrece elegir intensidad
   await newt.apply("user");
 }
 
@@ -147,8 +266,53 @@ async function pickOpacity(): Promise<boolean> {
   return true;
 }
 
+async function pickImages(title: string, many: boolean): Promise<vscode.Uri[] | undefined> {
+  return vscode.window.showOpenDialog({
+    title,
+    openLabel: "Usar",
+    canSelectMany: many,
+    defaultUri: vscode.Uri.file(path.join(os.homedir(), "Pictures")),
+    filters: { Imágenes: ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "svg"] },
+  });
+}
+
+export async function setArea(newt: Newt, area: "window" | "editor"): Promise<void> {
+  await updateSetting("wallpaper.area", area);
+  await newt.apply("user");
+}
+
+export async function setLightImage(newt: Newt): Promise<void> {
+  const file = (await pickImages("Newt: imagen para temas claros", false))?.[0];
+  if (!file) return;
+  await updateSetting("wallpaper.imageLight", file.fsPath);
+  await newt.apply("user");
+}
+
+export async function setRotation(newt: Newt): Promise<void> {
+  const files = await pickImages("Newt: elige varias imágenes para rotar", true);
+  if (!files || files.length === 0) return;
+  const pick = await vscode.window.showQuickPick(
+    [
+      { label: "Cada 30 minutos", minutes: 30 },
+      { label: "Cada hora", minutes: 60 },
+      { label: "Cada 4 horas", minutes: 240 },
+      { label: "Cada día", minutes: 1440 },
+    ],
+    { title: `Newt: ${files.length} imágenes · ¿cada cuánto cambian?` },
+  );
+  if (!pick) return;
+  if (!(await newt.ensureEnabled())) return;
+  await updateSetting("wallpaper.images", files.map((f) => f.fsPath));
+  await updateSetting("wallpaper.rotateMinutes", pick.minutes);
+  const skins = readConfig().skins;
+  if (!skins.includes("wallpaper")) await updateSetting("skins", [...skins, "wallpaper"]);
+  await newt.apply("user");
+}
+
 export async function clearWallpaper(newt: Newt): Promise<void> {
   await updateSetting("wallpaper.image", undefined);
+  await updateSetting("wallpaper.images", undefined);
+  await updateSetting("wallpaper.imageLight", undefined);
   const skins = readConfig().skins;
   if (skins.includes("wallpaper")) await updateSetting("skins", skins.filter((s) => s !== "wallpaper"));
   if (newt.enabled) await newt.apply("user");

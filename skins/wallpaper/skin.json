@@ -1,14 +1,18 @@
 {
   "id": "wallpaper",
   "name": "Wallpaper",
-  "version": "0.2.0",
-  "description": "Imagen de fondo detrás del workbench, con intensidad, ajuste, posición y desenfoque configurables.",
+  "version": "0.3.0",
+  "description": "Imagen de fondo detrás de la ventana o solo del editor, con intensidad, ajuste, posición, desenfoque, imagen para tema claro y rotación.",
   "css": ["style.css"],
   "settings": [
     "newt.wallpaper.image",
     "newt.wallpaper.opacity",
     "newt.wallpaper.size",
     "newt.wallpaper.position",
-    "newt.wallpaper.blur"
+    "newt.wallpaper.blur",
+    "newt.wallpaper.area",
+    "newt.wallpaper.imageLight",
+    "newt.wallpaper.images",
+    "newt.wallpaper.rotateMinutes"
   ]
 }

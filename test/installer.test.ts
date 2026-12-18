@@ -25,14 +25,18 @@ beforeEach(async () => {
 });
 afterEach(() => install.cleanup());
 
-const opts = (css: string) => ({ css, assets: [], fixChecksums: true, newtVersion: "0.0.1" });
+const opts = (css: string) => ({ css, assets: [], fixChecksums: true, runtime: "/* runtime */" });
+const skinsCss = () => fs.readFile(path.join(paths.workbenchDir, "newt-skins.css"), "utf8");
 
 test("apply inyecta, crea backup limpio y corrige el checksum", async () => {
   const out = await applyPatch(paths, opts(".a{}"));
-  assert.deepEqual(out, { changed: true, backupCreated: true });
+  assert.deepEqual(out, { changed: true, htmlChanged: true, cssChanged: true, backupCreated: true });
 
   const html = await fs.readFile(install.workbenchHtml, "utf8");
-  assert.ok(html.includes(".a{}"));
+  assert.ok(html.includes("newt-skins.css"));
+  assert.ok(!html.includes(".a{}"), "el CSS va en su propio archivo, no en workbench.html");
+  assert.equal(await skinsCss(), ".a{}");
+  assert.equal(await fs.readFile(path.join(paths.workbenchDir, "newt-runtime.js"), "utf8"), "/* runtime */");
   const product = await fs.readFile(install.productJson, "utf8");
   assert.equal(readChecksum(product, WORKBENCH_KEY), checksumOf(html));
 
@@ -64,7 +68,31 @@ test("uninstall restaura ambos archivos byte a byte y borra backups y assets", a
   await assert.rejects(fs.access(backupPaths(paths).product));
 });
 
-test("pausa conserva el backup", async () => {
+test("cambiar de skin solo escribe el CSS: workbench.html y product.json no se tocan", async () => {
+  await applyPatch(paths, opts(".a{}"));
+  const html = await fs.readFile(install.workbenchHtml);
+  const product = await fs.readFile(install.productJson);
+  const out = await applyPatch(paths, opts(".b{}"));
+  assert.deepEqual(out, { changed: true, htmlChanged: false, cssChanged: true, backupCreated: false });
+  assert.deepEqual(await fs.readFile(install.workbenchHtml), html);
+  assert.deepEqual(await fs.readFile(install.productJson), product);
+  assert.equal(await skinsCss(), ".b{}");
+});
+
+test("pausa (CSS vacío) deja el cargador; sin cargador previo no toca nada (D-013)", async () => {
+  const none = await applyPatch(paths, opts(""));
+  assert.equal(none.changed, false);
+  assert.deepEqual(await fs.readFile(install.workbenchHtml), originalHtml);
+  assert.deepEqual((await fs.readdir(paths.workbenchDir)).sort(), ["workbench.html", "workbench.js"]);
+
+  await applyPatch(paths, opts(".a{}"));
+  const paused = await applyPatch(paths, opts(""));
+  assert.deepEqual(paused, { changed: true, htmlChanged: false, cssChanged: true, backupCreated: false });
+  assert.equal(await skinsCss(), "");
+  assert.equal((await inspect(paths)).backup, "valid");
+});
+
+test("quitar conservando el backup restaura los archivos", async () => {
   await applyPatch(paths, opts(".a{}"));
   await removePatch(paths, { deleteBackups: false });
   assert.deepEqual(await fs.readFile(install.workbenchHtml), originalHtml);

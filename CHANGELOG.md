@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.0] - 2026-12-18
+### Added
+- **Cambios al instante:** después de activar Newt y recargar una vez, cambiar de skin, de wallpaper, pausar o reanudar se ve sin recargar la ventana.
+- **Presets:** Minimal, Cozy, Focus y Original (`Newt: Presets…`), con vista previa al pasar por encima.
+- **Vista previa en el selector de skins:** lo que marcas se ve al momento; Enter guarda, Esc deshace.
+- Wallpaper **solo detrás del editor** (`newt.wallpaper.area`).
+- Wallpaper distinto para **temas claros** (`newt.wallpaper.imageLight`).
+- **Rotación** de varias imágenes (`newt.wallpaper.images`, `newt.wallpaper.rotateMinutes`).
+- Mensaje claro si VSCode viene de Snap o Flatpak (instalaciones de solo lectura).
+- README en inglés; la versión en español está en `README.es.md`.
+
+### Changed
+- `workbench.html` solo lleva un cargador fijo y el CSS vive en `newt-skins.css`: el aviso de «instalación corrupta» ya no sale al cambiar de skin, solo al activar o desinstalar (D-014).
+- «Pestañas con acento» sustituye a «Pestañas redondeadas»: subrayado de color en la pestaña activa, visible también con la interfaz moderna de VSCode.
+
+### Fixed
+- Las variables CSS de settings en camelCase (`imageLight`) no llegaban a las skins.
+
 ## [0.0.2] - 2026-12-18
 ### Changed
 - Icono nuevo: una «N» con degradado de espectro; banner a juego.

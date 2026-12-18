@@ -26,10 +26,14 @@ export interface FileStat {
 
 export interface ResolveEnv {
   homeDir: string;
+  /** Hora actual en ms (rotación de wallpapers); inyectable para tests. */
+  now?: number;
   stat(p: string): Promise<FileStat | null>;
 }
 
-export const WALLPAPER_DEFAULTS = { opacity: 0.12, size: "cover", position: "center", blur: 0 } as const;
+export const WALLPAPER_DEFAULTS = { opacity: 0.12, size: "cover", position: "center", blur: 0, area: "window" } as const;
+export const WALLPAPER_AREAS = ["window", "editor"] as const;
+const MAX_ROTATE_MINUTES = 7 * 24 * 60;
 export const WALLPAPER_POSITIONS = ["center", "top", "bottom", "left", "right"] as const;
 const SIZES = new Set(["cover", "contain", "auto"]);
 const POSITIONS = new Set<string>(WALLPAPER_POSITIONS);
@@ -38,9 +42,9 @@ const MAX_BLUR_PX = 40;
 export const LARGE_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".svg"]);
 
-/** newt.wallpaper.opacity → --newt-wallpaper-opacity */
+/** newt.wallpaper.opacity → --newt-wallpaper-opacity · newt.wallpaper.imageLight → --newt-wallpaper-image-light */
 export function cssVarName(settingKey: string): string {
-  return "--" + settingKey.replace(/\./g, "-");
+  return "--" + settingKey.replace(/\./g, "-").replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 }
 
 /** Normaliza la ruta tal y como la suele pegar un usuario: con comillas, ~ o ${userHome}. */
@@ -49,6 +53,14 @@ export function normalizeImagePath(input: string, homeDir: string): string {
   if (p === "~" || p.startsWith("~/") || p.startsWith("~\\")) p = path.join(homeDir, p.slice(1));
   p = p.replace(/\$\{userHome\}/g, homeDir);
   return p;
+}
+
+/** Minutos de rotación ya validados (0 = sin rotar): el controlador programa el siguiente cambio. */
+export function rotationMinutes(raw: Record<string, unknown>): number {
+  const v = raw["newt.wallpaper.rotateMinutes"];
+  const images = raw["newt.wallpaper.images"];
+  if (!Array.isArray(images) || images.length < 2 || typeof v !== "number" || !Number.isFinite(v)) return 0;
+  return Math.round(Math.min(MAX_ROTATE_MINUTES, Math.max(0, v)));
 }
 
 export async function resolveSettings(raw: Record<string, unknown>, env: ResolveEnv): Promise<ResolvedSettings> {
@@ -89,31 +101,70 @@ export async function resolveSettings(raw: Record<string, unknown>, env: Resolve
   else if (blur !== undefined) warn(BLUR, `${BLUR} debe ser un número de píxeles entre 0 y ${MAX_BLUR_PX}; se usa ${bl}.`);
   values.set(BLUR, `${bl}px`);
 
-  // newt.wallpaper.image → se copia junto a workbench.html y se referencia relativa (D-005)
-  const IMAGE = "newt.wallpaper.image";
-  const image = raw[IMAGE];
-  if (typeof image === "string" && image.trim() !== "") {
-    const file = normalizeImagePath(image, env.homeDir);
+  // newt.wallpaper.area: dónde se ve la imagen. 0 = toda la ventana, 1 = solo el editor
+  // (el CSS reparte la opacidad entre dos capas con este número).
+  const AREA = "newt.wallpaper.area";
+  const area = raw[AREA];
+  let ar: string = WALLPAPER_DEFAULTS.area;
+  if (typeof area === "string" && (WALLPAPER_AREAS as readonly string[]).includes(area)) ar = area;
+  else if (area !== undefined) warn(AREA, `${AREA} debe ser ${WALLPAPER_AREAS.join(" o ")}; se usa ${ar}.`);
+  values.set(AREA, ar === "editor" ? "1" : "0");
+
+  // Imágenes: se copian junto a workbench.html y se referencian relativas (D-005).
+  const resolveImage = async (setting: string, input: string, kind: string, target = setting): Promise<boolean> => {
+    const file = normalizeImagePath(input, env.homeDir);
     const ext = path.extname(file).toLowerCase();
-    const stat = path.isAbsolute(file) ? await env.stat(file) : null;
     if (!path.isAbsolute(file)) {
-      warn(IMAGE, `La ruta del wallpaper debe ser absoluta: ${file}`);
-    } else if (!IMAGE_EXT.has(ext)) {
-      warn(IMAGE, `Formato de imagen no soportado (${ext || "sin extensión"}). Usa png, jpg, gif, webp, avif, bmp o svg.`);
-    } else if (!stat) {
-      warn(IMAGE, `No se encontró la imagen del wallpaper: ${file}`);
-    } else {
-      // El nombre cambia si cambia el archivo: evita que VSCode muestre una versión cacheada.
-      const id = createHash("sha256").update(`${file}|${stat.size}|${stat.mtimeMs}`).digest("hex").slice(0, 10);
-      const name = `newt-asset-wallpaper-${id}${ext}`;
-      assets.push({ setting: IMAGE, source: file, name });
-      values.set(IMAGE, `url("./${name}")`);
-      if (stat.size > LARGE_IMAGE_BYTES) {
-        const mb = (stat.size / 1024 / 1024).toFixed(1);
-        warn(IMAGE, `La imagen del wallpaper pesa ${mb} MB: puede retrasar la apertura de cada ventana. Mejor una de menos de 8 MB (jpg o webp).`);
-      }
+      warn(setting, `La ruta del wallpaper debe ser absoluta: ${file}`);
+      return false;
     }
+    if (!IMAGE_EXT.has(ext)) {
+      warn(setting, `Formato de imagen no soportado (${ext || "sin extensión"}). Usa png, jpg, gif, webp, avif, bmp o svg.`);
+      return false;
+    }
+    const stat = await env.stat(file);
+    if (!stat) {
+      warn(setting, `No se encontró la imagen del wallpaper: ${file}`);
+      return false;
+    }
+    // El nombre cambia si cambia el archivo: evita que VSCode muestre una versión cacheada.
+    const id = createHash("sha256").update(`${file}|${stat.size}|${stat.mtimeMs}`).digest("hex").slice(0, 10);
+    const name = `newt-asset-${kind}-${id}${ext}`;
+    assets.push({ setting: target, source: file, name });
+    values.set(target, `url("./${name}")`);
+    if (stat.size > LARGE_IMAGE_BYTES) {
+      const mb = (stat.size / 1024 / 1024).toFixed(1);
+      warn(setting, `La imagen del wallpaper pesa ${mb} MB: puede retrasar la apertura de cada ventana. Mejor una de menos de 8 MB (jpg o webp).`);
+    }
+    return true;
+  };
+  const text = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : null);
+
+  // newt.wallpaper.images + rotateMinutes: si hay lista, sustituye a newt.wallpaper.image.
+  const IMAGE = "newt.wallpaper.image";
+  const IMAGES = "newt.wallpaper.images";
+  const ROTATE = "newt.wallpaper.rotateMinutes";
+  const list = raw[IMAGES];
+  const images = Array.isArray(list) ? list.map(text).filter((x): x is string => x !== null) : [];
+  if (list !== undefined && !Array.isArray(list)) warn(IMAGES, `${IMAGES} debe ser una lista de rutas.`);
+  const rotate = raw[ROTATE];
+  let minutes = 0;
+  if (typeof rotate === "number" && Number.isFinite(rotate)) minutes = Math.round(Math.min(MAX_ROTATE_MINUTES, Math.max(0, rotate)));
+  else if (rotate !== undefined) warn(ROTATE, `${ROTATE} debe ser un número de minutos (0 = sin rotar).`);
+
+  if (images.length > 0) {
+    const index = minutes > 0 ? Math.floor((env.now ?? Date.now()) / (minutes * 60_000)) % images.length : 0;
+    const chosen = images[index] ?? images[0]!;
+    await resolveImage(IMAGES, chosen, "wallpaper", IMAGE);
+  } else {
+    const image = text(raw[IMAGE]);
+    if (image) await resolveImage(IMAGE, image, "wallpaper");
   }
+
+  // newt.wallpaper.imageLight: imagen alternativa para temas claros.
+  const LIGHT = "newt.wallpaper.imageLight";
+  const light = text(raw[LIGHT]);
+  if (light) await resolveImage(LIGHT, light, "wallpaper-light");
 
   return { values, assets, warnings };
 }

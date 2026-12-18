@@ -5,6 +5,8 @@
 //   - Backup antes de la primera escritura (regla 1).
 //   - Solo cambia el bloque NEWT, la entrada de checksum y archivos newt-* (regla 2).
 //   - Idempotente: si ya está aplicado lo mismo, no escribe nada (regla 3).
+//   - workbench.html solo lleva un cargador fijo (D-014): cambiar de skin escribe newt-skins.css
+//     y no vuelve a tocar workbench.html ni product.json.
 //   - Si falla la escritura de product.json, revierte workbench.html (nunca deja
 //     la instalación a medias con el aviso de "corrupta").
 
@@ -12,58 +14,104 @@ import { promises as fs } from "node:fs";
 import * as path from "node:path";
 import { ASSET_PREFIX, removeAssets, syncAssets, type Asset } from "./assets";
 import { backupState, ensureBackups, removeBackups, type BackupState } from "./backup";
-import { atomicWrite, isWritableDir, readText, withLock } from "./fsutil";
+import { atomicWrite, isWritableDir, readText, removeFile, withLock } from "./fsutil";
 import { checksumOf, readChecksum, writeChecksum } from "./integrity";
-import { buildBlock, detectEol, insertBlock, readBlockInfo, removeBlock, type BlockInfo } from "./patcher";
+import {
+  buildBlock,
+  detectEol,
+  hasBlock,
+  hashCss,
+  insertBlock,
+  readBlockInfo,
+  removeBlock,
+  RUNTIME_JS,
+  SKINS_CSS,
+  type BlockInfo,
+} from "./patcher";
 import { parseProductInfo, type InstallPaths, type ProductInfo } from "./workbench";
 
 export interface ApplyOptions {
   css: string;
   assets: readonly Asset[];
   fixChecksums: boolean;
-  newtVersion: string;
+  /** Contenido de runtime/newt-runtime.js (lo lee quien llama: core no conoce la extensión). */
+  runtime: string;
 }
 
 export interface ApplyOutcome {
   /** false si ya estaba aplicado exactamente lo mismo. */
   changed: boolean;
+  /** Cambió workbench.html: las ventanas abiertas deben recargar una vez. */
+  htmlChanged: boolean;
+  /** Cambió el CSS de las skins: las ventanas con el cargador lo ven al instante. */
+  cssChanged: boolean;
   backupCreated: boolean;
+}
+
+const NOTHING: ApplyOutcome = { changed: false, htmlChanged: false, cssChanged: false, backupCreated: false };
+
+/** Escribe solo si el contenido es distinto; devuelve true si escribió. */
+async function writeIfChanged(file: string, data: string): Promise<boolean> {
+  if ((await readText(file).catch(() => null)) === data) return false;
+  await atomicWrite(file, data);
+  return true;
 }
 
 export async function applyPatch(paths: InstallPaths, opts: ApplyOptions): Promise<ApplyOutcome> {
   return withLock(paths.workbenchDir, async () => {
     const html = await readText(paths.workbenchHtml);
+    // Sin skins y sin cargador no hay nada que hacer: VSCode se queda como está (D-013).
+    if (opts.css === "" && !hasBlock(html)) {
+      await removeOwnFiles(paths.workbenchDir);
+      return NOTHING;
+    }
+
     const product = await readText(paths.productJson);
     const info = parseProductInfo(product);
-
     const clean = removeBlock(html);
-    const next = insertBlock(clean, buildBlock({ version: opts.newtVersion, css: opts.css }, detectEol(html)));
+    const next = insertBlock(clean, buildBlock(detectEol(html)));
     const productNext = opts.fixChecksums
       ? (writeChecksum(product, paths.checksumKey, checksumOf(next)) ?? product)
       : product;
 
-    // Los assets van antes que el HTML: cuando el bloque apunte a la imagen, ya existe.
+    // Primero lo que el cargador enlaza: cuando workbench.html apunte a ellos, ya existen.
     await syncAssets(paths.workbenchDir, opts.assets);
-    if (next === html && productNext === product) return { changed: false, backupCreated: false };
+    const runtimeChanged = await writeIfChanged(path.join(paths.workbenchDir, RUNTIME_JS), opts.runtime);
+    const cssChanged = await writeIfChanged(path.join(paths.workbenchDir, SKINS_CSS), opts.css);
 
-    const cleanProduct = writeChecksum(product, paths.checksumKey, checksumOf(clean)) ?? product;
-    const backupCreated = await ensureBackups(paths, info, clean, cleanProduct);
-
-    if (next !== html) await atomicWrite(paths.workbenchHtml, next);
-    if (productNext !== product) {
-      try {
-        await atomicWrite(paths.productJson, productNext);
-      } catch (err) {
-        if (next !== html) await atomicWrite(paths.workbenchHtml, html).catch(() => undefined);
-        throw err;
+    let backupCreated = false;
+    if (next !== html || productNext !== product) {
+      const cleanProduct = writeChecksum(product, paths.checksumKey, checksumOf(clean)) ?? product;
+      backupCreated = await ensureBackups(paths, info, clean, cleanProduct);
+      if (next !== html) await atomicWrite(paths.workbenchHtml, next);
+      if (productNext !== product) {
+        try {
+          await atomicWrite(paths.productJson, productNext);
+        } catch (err) {
+          if (next !== html) await atomicWrite(paths.workbenchHtml, html).catch(() => undefined);
+          throw err;
+        }
       }
     }
-    return { changed: true, backupCreated };
+    const htmlChanged = next !== html;
+    return {
+      changed: htmlChanged || productNext !== product || cssChanged || runtimeChanged,
+      htmlChanged,
+      cssChanged,
+      backupCreated,
+    };
   });
 }
 
+/** Borra los archivos que el cargador enlaza y los assets (nunca toca nada más). */
+async function removeOwnFiles(dir: string): Promise<void> {
+  await removeAssets(dir);
+  await removeFile(path.join(dir, SKINS_CSS));
+  await removeFile(path.join(dir, RUNTIME_JS));
+}
+
 export interface RemoveOptions {
-  /** true en "Desinstalar"; false en "Pausar" (el backup se conserva). */
+  /** true en "Desinstalar"; false si se quiere conservar el backup. */
   deleteBackups: boolean;
 }
 
@@ -86,7 +134,7 @@ export async function removePatch(paths: InstallPaths, opts: RemoveOptions): Pro
 
     if (clean !== html) await atomicWrite(paths.workbenchHtml, clean);
     if (productNext !== product) await atomicWrite(paths.productJson, productNext);
-    await removeAssets(paths.workbenchDir);
+    await removeOwnFiles(paths.workbenchDir);
     if (opts.deleteBackups) await removeBackups(paths);
     return { changed: clean !== html || productNext !== product };
   });
@@ -99,6 +147,8 @@ export type ChecksumState = "ok" | "mismatch" | "absent";
 export interface Inspection {
   product: ProductInfo;
   block: BlockInfo | null;
+  /** Hash de newt-skins.css (null si no existe). */
+  cssHash: string | null;
   checksum: ChecksumState;
   writable: boolean;
   backup: BackupState;
@@ -108,7 +158,15 @@ export interface Inspection {
   extraFiles: string[];
 }
 
-const KNOWN_FILES = new Set(["workbench.html", "workbench.js", "workbench-dev.html", "newt-backup.json", "newt.lock"]);
+const KNOWN_FILES = new Set([
+  "workbench.html",
+  "workbench.js",
+  "workbench-dev.html",
+  "newt-backup.json",
+  "newt.lock",
+  SKINS_CSS,
+  RUNTIME_JS,
+]);
 
 export async function inspect(paths: InstallPaths): Promise<Inspection> {
   const html = await readText(paths.workbenchHtml);
@@ -130,6 +188,7 @@ export async function inspect(paths: InstallPaths): Promise<Inspection> {
   return {
     product: info,
     block: readBlockInfo(html),
+    cssHash: await readText(path.join(paths.workbenchDir, SKINS_CSS)).then(hashCss, () => null),
     checksum: stored === null ? "absent" : stored === checksumOf(html) ? "ok" : "mismatch",
     writable: (await isWritableDir(paths.workbenchDir)) && (await isWritableDir(path.dirname(paths.productJson))),
     backup: await backupState(paths, info),

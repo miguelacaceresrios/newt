@@ -4,7 +4,8 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { compose } from "../src/skins/compose";
 import { loadSkins } from "../src/skins/registry";
-import { normalizeImagePath, resolveSettings } from "../src/skins/settings";
+import { readOnlyPackage } from "../src/core/errors";
+import { cssVarName, normalizeImagePath, resolveSettings, rotationMinutes } from "../src/skins/settings";
 import { validateManifest, type Skin, type SkinManifest } from "../src/skins/types";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -26,12 +27,14 @@ test("las skins incluidas en el repo son válidas", async () => {
 test("los settings que declara wallpaper tienen validador y están en package.json", async () => {
   const reg = await loadSkins(path.join(ROOT, "skins"));
   const declared = reg.skins.get("wallpaper")!.manifest.settings;
-  const resolved = await resolveSettings({ "newt.wallpaper.image": abs }, env(true));
+  const resolved = await resolveSettings({ "newt.wallpaper.image": abs, "newt.wallpaper.imageLight": abs }, env(true));
+  // Settings que no se convierten en variable CSS: eligen la imagen (images + rotateMinutes).
+  const noVar = new Set(["newt.wallpaper.images", "newt.wallpaper.rotateMinutes"]);
   const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as {
     contributes: { configuration: { properties: Record<string, { scope?: string }> } };
   };
   for (const key of declared) {
-    assert.ok(resolved.values.has(key), `${key} no tiene validador en settings.ts`);
+    if (!noVar.has(key)) assert.ok(resolved.values.has(key), `${key} no tiene validador en settings.ts`);
     assert.equal(pkg.contributes.configuration.properties[key]?.scope, "application", `${key} debe ser scope application`);
   }
 });
@@ -140,4 +143,54 @@ test("normalizeImagePath quita comillas y expande ~ y ${userHome}", () => {
   assert.equal(normalizeImagePath('"C:\\fotos\\a.png"', home), "C:\\fotos\\a.png");
   assert.equal(normalizeImagePath("~/a.png", home), path.join(home, "a.png"));
   assert.equal(normalizeImagePath("${userHome}/a.png", home), `${home}/a.png`);
+});
+
+test("settings: área del wallpaper (0 = ventana, 1 = editor), con aviso si es inválida", async () => {
+  assert.equal((await resolveSettings({}, env(true))).values.get("newt.wallpaper.area"), "0");
+  assert.equal((await resolveSettings({ "newt.wallpaper.area": "editor" }, env(true))).values.get("newt.wallpaper.area"), "1");
+  const bad = await resolveSettings({ "newt.wallpaper.area": "todo; }" }, env(true));
+  assert.equal(bad.values.get("newt.wallpaper.area"), "0");
+  assert.equal(bad.warnings.length, 1);
+});
+
+test("settings: imagen para tema claro con su propio asset", async () => {
+  const r = await resolveSettings({ "newt.wallpaper.image": abs, "newt.wallpaper.imageLight": abs }, env(true));
+  assert.match(r.values.get("newt.wallpaper.imageLight") ?? "", /^url\("\.\/newt-asset-wallpaper-light-[0-9a-f]{10}\.png"\)$/);
+  assert.equal(r.assets.length, 2);
+});
+
+test("settings: la rotación elige la imagen según la hora y sustituye a image", async () => {
+  const list = ["/a.png", "/b.png", "/c.png"].map((p) => path.resolve(p));
+  const at = (min: number) =>
+    resolveSettings({ "newt.wallpaper.image": abs, "newt.wallpaper.images": list, "newt.wallpaper.rotateMinutes": 60 }, { ...env(true), now: min * 60_000 });
+  const first = await at(0);
+  const second = await at(61);
+  assert.equal(first.assets.length, 1);
+  assert.equal(first.assets[0]?.source, list[0]);
+  assert.equal(second.assets[0]?.source, list[1]);
+  assert.equal(second.assets[0]?.setting, "newt.wallpaper.image");
+  assert.equal(rotationMinutes({ "newt.wallpaper.images": list, "newt.wallpaper.rotateMinutes": 60 }), 60);
+  assert.equal(rotationMinutes({ "newt.wallpaper.images": [list[0]], "newt.wallpaper.rotateMinutes": 60 }), 0);
+});
+
+test("Snap y Flatpak se reconocen como instalaciones de solo lectura", () => {
+  assert.equal(readOnlyPackage("/snap/code/123/usr/share/code/resources/app/out/x"), "Snap");
+  assert.equal(readOnlyPackage("/app/extra/vscode/resources/app/out/x"), "Flatpak");
+  assert.equal(readOnlyPackage("C:\\Users\\x\\AppData\\Local\\Programs\\Microsoft VS Code\\x"), null);
+});
+
+test("cssVarName pasa camelCase a kebab-case (lo que usa el CSS de las skins)", () => {
+  assert.equal(cssVarName("newt.wallpaper.opacity"), "--newt-wallpaper-opacity");
+  assert.equal(cssVarName("newt.wallpaper.imageLight"), "--newt-wallpaper-image-light");
+});
+
+test("cada variable --newt-* que usa una skin la puede generar algún setting que declara", async () => {
+  const { skins } = await loadSkins(path.join(ROOT, "skins"));
+  for (const { manifest, dir } of skins.values()) {
+    const css = manifest.css.map((f) => readFileSync(path.join(dir, f), "utf8")).join("\n");
+    const produced = new Set(manifest.settings.map(cssVarName));
+    for (const [, name] of css.matchAll(/var\((--newt-[a-z-]+)/g)) {
+      assert.ok(produced.has(name!), `${manifest.id}: ${name} no lo genera ningún setting declarado`);
+    }
+  }
 });

@@ -10,13 +10,13 @@ import { readConfig, type NewtConfig } from "./config";
 import type { Asset } from "./core/assets";
 import { readText } from "./core/fsutil";
 import { applyPatch, currentBlockHash, inspect, removePatch, type Inspection } from "./core/installer";
-import { hashCss } from "./core/patcher";
+import { hashCss, LOADER_HASH } from "./core/patcher";
 import { addRecord, removeRecord } from "./core/records";
 import { watchWorkbench } from "./core/watcher";
 import { parseProductInfo, resolvePaths, type InstallPaths } from "./core/workbench";
 import { compose } from "./skins/compose";
 import { loadSkins, type Registry } from "./skins/registry";
-import { resolveSettings } from "./skins/settings";
+import { resolveSettings, rotationMinutes } from "./skins/settings";
 import { buildReport } from "./ui/doctor";
 import { showError } from "./ui/errors";
 import { StatusBar, type NewtState } from "./ui/statusBar";
@@ -35,18 +35,14 @@ const RESTART_HINT =
   " Si VSCode dice que la instalación está corrupta, ciérralo del todo y vuelve a abrirlo: el aviso desaparece.";
 
 /** Quién pide aplicar: cambia qué avisos se muestran. */
-type Trigger = "user" | "config" | "startup";
+type Trigger = "user" | "config" | "startup" | "preview" | "rotate";
+const SILENT: ReadonlySet<Trigger> = new Set(["preview", "rotate"]);
 
 interface Build {
   css: string;
   assets: Asset[];
   active: string[];
   warnings: string[];
-}
-
-/** Hash que debe haber en disco: sin skins activas no se inyecta ningún bloque. */
-function desiredHash(css: string): string | null {
-  return css === "" ? null : hashCss(css);
 }
 
 /** "?" = no se sabe qué cargó esta ventana (el archivo cambió mientras arrancaba). */
@@ -65,6 +61,7 @@ export class Newt implements vscode.Disposable {
   private lastWarnings = "";
   private prompting = false;
   private configTimer: NodeJS.Timeout | undefined;
+  private rotateTimer: NodeJS.Timeout | undefined;
 
   constructor(private readonly ctx: vscode.ExtensionContext) {
     this.version = String(ctx.extension.packageJSON.version ?? "0.0.0");
@@ -98,9 +95,10 @@ export class Newt implements vscode.Disposable {
     });
     // Claves de contexto: completan pasos de la guía y muestran/ocultan comandos.
     const image = cfg.raw["newt.wallpaper.image"];
+    const images = cfg.raw["newt.wallpaper.images"];
     this.setContext("newt.enabled", this.enabled);
     this.setContext("newt.needsReload", this.needsReload);
-    this.setContext("newt.hasWallpaper", typeof image === "string" && image.trim() !== "");
+    this.setContext("newt.hasWallpaper", (typeof image === "string" && image.trim() !== "") || (Array.isArray(images) && images.length > 0));
   }
 
   private readonly contextCache = new Map<string, boolean>();
@@ -190,7 +188,10 @@ export class Newt implements vscode.Disposable {
     const build = await this.build(readConfig());
     this.activeSkins = build.active;
     this.render();
-    if (desiredHash(build.css) !== this.diskHash) {
+    const ins = await inspect(paths);
+    const wantsLoader = build.css !== "" || ins.block !== null;
+    const outdated = wantsLoader && (ins.block?.hash !== LOADER_HASH || ins.cssHash !== hashCss(build.css));
+    if (outdated) {
       const pick = await vscode.window.showWarningMessage(
         updated
           ? "VSCode se actualizó y tus skins de Newt ya no están aplicadas."
@@ -209,46 +210,76 @@ export class Newt implements vscode.Disposable {
     return run;
   }
 
-  apply(trigger: Trigger, updated = false): Promise<void> {
-    return this.enqueue(() => this.doApply(trigger, updated));
+  apply(trigger: Trigger, updated = false, cfg?: NewtConfig): Promise<void> {
+    return this.enqueue(() => this.doApply(trigger, updated, cfg));
   }
 
-  private async doApply(trigger: Trigger, updated: boolean): Promise<void> {
+  /**
+   * Muestra al instante una configuración sin guardarla (vista previa en los selectores).
+   * Devuelve false si esta ventana no puede verlo en vivo (Newt sin activar o pendiente de recargar).
+   */
+  preview(cfg: NewtConfig): boolean {
+    if (!this.enabled || this.diskHash !== LOADER_HASH || this.needsReload) return false;
+    void this.apply("preview", false, cfg);
+    return true;
+  }
+
+  private runtimeSource: string | undefined;
+  private async runtime(): Promise<string> {
+    this.runtimeSource ??= await fs.readFile(path.join(this.ctx.extensionPath, "runtime", "newt-runtime.js"), "utf8");
+    return this.runtimeSource;
+  }
+
+  private async doApply(trigger: Trigger, updated: boolean, override?: NewtConfig): Promise<void> {
     try {
       const paths = await this.requirePaths();
-      const cfg = readConfig();
-      const build = await this.build(cfg);
-      // Sin skins no hay nada que inyectar: VSCode se deja (o se devuelve a) su estado original.
-      const outcome =
-        build.css === ""
-          ? await removePatch(paths, { deleteBackups: false })
-          : await applyPatch(paths, {
-              css: build.css,
-              assets: build.assets,
-              fixChecksums: cfg.fixChecksums,
-              newtVersion: this.version,
-            });
+      const cfg = override ?? readConfig();
+      // En pausa el cargador se queda con un CSS vacío: reanudar es instantáneo.
+      const build = this.enabled ? await this.build(cfg) : { css: "", assets: [], active: [], warnings: [] };
+      const outcome = await applyPatch(paths, {
+        css: build.css,
+        assets: build.assets,
+        fixChecksums: cfg.fixChecksums,
+        runtime: await this.runtime(),
+      });
       log.info(`aplicado (${trigger}): ${outcome.changed ? "cambios escritos" : "sin cambios"} · skins: ${build.active.join(", ") || "ninguna"}`);
+      this.scheduleRotation(cfg);
       await addRecord(paths.appRoot).catch((err: unknown) => log.warn(`no se pudo registrar la instalación: ${String(err)}`));
       await this.ctx.globalState.update(KEY_COMMIT, parseProductInfo(await readText(paths.productJson)).commit);
 
       this.lastError = undefined;
-      this.activeSkins = build.active;
-      this.diskHash = desiredHash(build.css);
+      if (!SILENT.has(trigger) || trigger === "rotate") this.activeSkins = build.active;
+      this.diskHash = await currentBlockHash(paths);
       this.render();
+      if (SILENT.has(trigger)) return;
       this.reportWarnings(build.warnings);
 
-      if (this.needsReload && (outcome.changed || trigger !== "config")) {
-        const hint = outcome.changed && cfg.fixChecksums ? RESTART_HINT : "";
-        void this.promptReload(this.reloadMessage(trigger, updated, outcome.changed) + hint);
-      } else if (trigger === "user" && !this.needsReload) {
+      if (this.needsReload) {
+        if (outcome.changed || trigger !== "config") {
+          const hint = outcome.htmlChanged && cfg.fixChecksums ? RESTART_HINT : "";
+          void this.promptReload(this.reloadMessage(trigger, updated, outcome.changed) + hint);
+        }
+      } else if (outcome.cssChanged && trigger !== "startup") {
+        vscode.window.setStatusBarMessage("$(check) Newt: aplicado al instante", 3000);
+      } else if (trigger === "user") {
         vscode.window.setStatusBarMessage("$(check) Newt: todo está aplicado", 3000);
       }
     } catch (err) {
+      if (trigger === "rotate") return void log.warn(`rotación del wallpaper: ${String(err)}`);
       this.lastError = err instanceof Error ? err.message : String(err);
       this.render();
       void showError(err, () => this.apply("user"));
     }
+  }
+
+  /** Si el wallpaper rota, programa el siguiente cambio justo en el borde del intervalo. */
+  private scheduleRotation(cfg: NewtConfig): void {
+    clearTimeout(this.rotateTimer);
+    const minutes = this.enabled ? rotationMinutes(cfg.raw) : 0;
+    if (minutes <= 0) return;
+    const period = minutes * 60_000;
+    const wait = period - (Date.now() % period) + 500;
+    this.rotateTimer = setTimeout(() => void this.apply("rotate"), wait);
   }
 
   private reloadMessage(trigger: Trigger, updated: boolean, changed: boolean): string {
@@ -294,13 +325,18 @@ export class Newt implements vscode.Disposable {
   pause(): Promise<void> {
     return this.enqueue(async () => {
       try {
-        await removePatch(await this.requirePaths(), { deleteBackups: false });
+        const paths = await this.requirePaths();
         await this.ctx.globalState.update(KEY_ENABLED, false);
-        this.diskHash = null;
+        // Se vacía el CSS y se deja el cargador: pausar y reanudar se ven al instante, sin
+        // tocar workbench.html. «Desinstalar» es lo que devuelve VSCode a su estado original.
+        const outcome = await applyPatch(paths, { css: "", assets: [], fixChecksums: readConfig().fixChecksums, runtime: await this.runtime() });
+        clearTimeout(this.rotateTimer);
+        this.diskHash = await currentBlockHash(paths);
         this.lastError = undefined;
         this.activeSkins = [];
         this.render();
-        if (this.needsReload) void this.promptReload("Newt en pausa. Recarga la ventana para volver al aspecto original." + RESTART_HINT);
+        if (this.needsReload && outcome.changed) void this.promptReload("Newt en pausa. Recarga la ventana para volver al aspecto original.");
+        else vscode.window.setStatusBarMessage("$(debug-pause) Newt en pausa", 3000);
       } catch (err) {
         void showError(err, () => this.pause());
       }
@@ -323,6 +359,7 @@ export class Newt implements vscode.Disposable {
         await removePatch(paths, { deleteBackups: true });
         await removeRecord(paths.appRoot).catch(() => undefined);
         await this.ctx.globalState.update(KEY_ENABLED, false);
+        clearTimeout(this.rotateTimer);
         this.diskHash = null;
         this.lastError = undefined;
         this.activeSkins = [];
@@ -362,7 +399,7 @@ export class Newt implements vscode.Disposable {
       inspection,
       enabled: this.enabled,
       state: this.state,
-      desiredHash: build ? (desiredHash(build.css) ?? undefined) : undefined,
+      desiredHash: build ? hashCss(build.css) : undefined,
       config: cfg,
       available: [...registry.skins.keys()],
       active: build?.active ?? [],
@@ -389,6 +426,7 @@ export class Newt implements vscode.Disposable {
     const registry = await this.registry();
     const settings = await resolveSettings(cfg.raw, {
       homeDir: os.homedir(),
+      now: Date.now(),
       stat: (p) => fs.stat(p).then((s) => (s.isFile() ? { size: s.size, mtimeMs: s.mtimeMs } : null), () => null),
     });
     const composed = await compose({
@@ -401,7 +439,9 @@ export class Newt implements vscode.Disposable {
     const used = new Set(composed.active.flatMap((id) => registry.skins.get(id)?.manifest.settings ?? []));
     const hints: string[] = [];
     const image = cfg.raw["newt.wallpaper.image"];
-    if (typeof image === "string" && image.trim() !== "" && !composed.active.includes("wallpaper")) {
+    const images = cfg.raw["newt.wallpaper.images"];
+    const hasImage = (typeof image === "string" && image.trim() !== "") || (Array.isArray(images) && images.length > 0);
+    if (hasImage && !composed.active.includes("wallpaper")) {
       hints.push("Tienes una imagen de wallpaper pero la skin «Wallpaper» no está activa (Newt: Elegir skins…).");
     }
     return {
@@ -470,6 +510,7 @@ export class Newt implements vscode.Disposable {
 
   dispose(): void {
     clearTimeout(this.configTimer);
+    clearTimeout(this.rotateTimer);
     for (const d of this.disposables) d.dispose();
   }
 }

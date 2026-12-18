@@ -1,14 +1,19 @@
-/* Wallpaper: capa ::before sobre el workbench, sin capturar eventos.
+/* Wallpaper: capa ::before sin capturar eventos.
    Variables resueltas y validadas por src/skins/settings.ts a partir de newt.wallpaper.*:
-     --newt-wallpaper-image    url("./newt-asset-wallpaper-<id>.<ext>")  (copia junto a workbench.html, D-005)
-     --newt-wallpaper-opacity  0..1
-     --newt-wallpaper-size     cover | contain | auto
-     --newt-wallpaper-position center | top | bottom | left | right
-     --newt-wallpaper-blur     0px..40px
-   .monaco-workbench ya es position: relative + overflow: hidden (verificado en 1.145), así que
-   la capa se recorta a la ventana. El inset negativo esconde el borde difuminado del blur.
+     --newt-wallpaper-image        url("./newt-asset-wallpaper-<id>.<ext>")  (copia junto a workbench.html, D-005)
+     --newt-wallpaper-image-light  igual, para temas claros (opcional)
+     --newt-wallpaper-opacity      0..1
+     --newt-wallpaper-size         cover | contain | auto
+     --newt-wallpaper-position     center | top | bottom | left | right
+     --newt-wallpaper-blur         0px..40px
+     --newt-wallpaper-area         0 = toda la ventana, 1 = solo el editor
+   Hay dos capas (ventana y editor) y el área reparte la opacidad entre ellas: CSS no puede
+   elegir selector según una variable, pero sí multiplicar. Una capa con opacidad 0 no se pinta.
+   El inset negativo esconde el borde difuminado del blur; .monaco-workbench y .part.editor
+   recortan su contenido (verificado en 1.151).
    z-index 100: por encima de los paneles, por debajo de menús, quick input y notificaciones. */
-.monaco-workbench::before {
+.monaco-workbench::before,
+.monaco-workbench .part.editor::before {
   content: "";
   position: absolute;
   inset: calc(var(--newt-wallpaper-blur, 0px) * -2);
@@ -19,11 +24,33 @@
   background-position: var(--newt-wallpaper-position, center);
   background-repeat: no-repeat;
   filter: blur(var(--newt-wallpaper-blur, 0px));
-  opacity: var(--newt-wallpaper-opacity, 0.12);
+}
+
+.monaco-workbench::before {
+  pointer-events: none;
+  opacity: calc(var(--newt-wallpaper-opacity, 0.12) * (1 - var(--newt-wallpaper-area, 0)));
+}
+
+.monaco-workbench .part.editor {
+  overflow: hidden;
+}
+
+.monaco-workbench .part.editor::before {
+  pointer-events: none;
+  opacity: calc(var(--newt-wallpaper-opacity, 0.12) * var(--newt-wallpaper-area, 0));
+}
+
+/* Temas claros: imagen propia si se eligió una. */
+.monaco-workbench.vs::before,
+.monaco-workbench.vs .part.editor::before {
+  pointer-events: none;
+  background-image: var(--newt-wallpaper-image-light, var(--newt-wallpaper-image, none));
 }
 
 /* Accesibilidad: con temas de alto contraste el wallpaper se oculta. */
 .monaco-workbench.hc-black::before,
-.monaco-workbench.hc-light::before {
+.monaco-workbench.hc-light::before,
+.monaco-workbench.hc-black .part.editor::before,
+.monaco-workbench.hc-light .part.editor::before {
   display: none;
 }

@@ -1,12 +1,32 @@
-/* Pestañas redondeadas.
-   Solo forma (radio y margen): colores, alturas y bordes siguen viniendo del tema.
-   Selector verificado en workbench.desktop.main.css de VSCode 1.145. */
-.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab {
+/* Pestañas con acento.
+   La interfaz moderna de VSCode (1.151) ya redondea las pestañas y les quita fondo, borde y
+   sombra con !important; background-image no lo toca, así que el acento se dibuja con un
+   degradado: una barra de 2px bajo el título, del color de foco del tema.
+   Selector verificado en workbench.desktop.main.css de VSCode 1.145 y 1.151. */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active {
+  background-image: linear-gradient(var(--vscode-focusBorder), var(--vscode-focusBorder));
+  background-size: calc(100% - 20px) 2px;
+  background-position: center bottom 2px;
+  background-repeat: no-repeat;
+}
+
+/* Grupo sin foco: el acento se atenúa, igual que el texto de la pestaña. */
+.monaco-workbench .part.editor > .content .editor-group-container:not(.active) > .title .tabs-container > .tab.active {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent),
+    color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent)
+  );
+}
+
+/* Interfaz clásica: esquinas superiores redondeadas y un respiro entre pestañas. */
+.monaco-workbench:not(.modern-ui-tabs) .part.editor > .content .editor-group-container > .title .tabs-container > .tab {
   border-radius: 6px 6px 0 0;
   margin-right: 1px;
 }
 
+/* Alto contraste: VSCode ya marca la pestaña activa con su borde; no se añade nada. */
 .monaco-workbench.hc-black .part.editor > .content .editor-group-container > .title .tabs-container > .tab,
 .monaco-workbench.hc-light .part.editor > .content .editor-group-container > .title .tabs-container > .tab {
+  background-image: none;
   border-radius: 0;
 }

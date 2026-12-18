@@ -4,11 +4,10 @@ Prioridad guiada por la experiencia de usuario: primero que **nunca se rompa nad
 
 ## Ahora
 
-1. ~~Licencia~~ → MIT.
-2. ~~Publisher~~ → `miguelacaceresr`.
-3. **Subir el repo a GitHub** (`main`): las imágenes y enlaces del README apuntan ahí.
-4. Probar en macOS y Linux. Decidir qué hacer con `tabs`, que no se nota en 1.151.
-5. Publicar y después arrancar **F3**.
+1. Publicar la 0.1.0.
+2. Probar en macOS y Linux (pendiente: no hay equipo con esos sistemas).
+3. Traducir la interfaz al inglés (el README ya está en inglés).
+4. Resto de F3: skins del usuario y skins nuevas.
 
 ## F0 — Base ✅
 - [x] Estructura del repo, config TS/esbuild y documentación
@@ -47,10 +46,13 @@ Prioridad guiada por la experiencia de usuario: primero que **nunca se rompa nad
 - [ ] Revisar a la vista `newt.wallpaper.position` y `size`
 
 ## F3 — newt-live, pulido y skins de usuario (tier B)
-- [ ] WebSocket loopback con token (CSP `connect-src ws:` validada): ver cambios sin "Reload Window"
-- [ ] JS de skins vía archivo copiado (`<script src>` con origen `'self'`, D-007)
-- [ ] Wallpaper: solo en el área del editor; imagen distinta para tema claro/oscuro
-- [ ] Presets (combinaciones de skins listas para usar)
+- [x] Recarga en vivo sin "Reload Window": cargador fijo + `newt-runtime.js` que sondea `newt-skins.css` (D-014; sustituye al WebSocket)
+- [x] Vista previa en vivo en los selectores de skins y presets (Esc deshace)
+- [x] Wallpaper: solo detrás del editor; imagen para tema claro; rotación de varias imágenes
+- [x] Presets (Minimal, Cozy, Focus, Original)
+- [x] `tabs` rediseñada: acento en la pestaña activa (en 1.151 la versión anterior no se notaba)
+- [x] Aviso específico para VSCode de Snap/Flatpak (solo lectura)
+- [ ] JS de skins vía archivo copiado (`<script src>` con origen `'self'`)
 - [ ] Carpeta de skins del usuario (fuera de la extensión) + `Newt: Crear skin`
 - [ ] Más skins: titlebar, sidebar, paneles flotantes
 

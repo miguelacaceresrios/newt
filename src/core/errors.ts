@@ -27,3 +27,11 @@ export function isPermissionError(err: unknown): boolean {
   const code = errnoCode(err);
   return code === "EACCES" || code === "EPERM" || code === "EROFS";
 }
+
+/** Instalaciones que el sistema monta en solo lectura: dar permisos no sirve. */
+export function readOnlyPackage(p: string): string | null {
+  const unix = p.replace(/\\/g, "/");
+  if (unix.startsWith("/snap/")) return "Snap";
+  if (unix.startsWith("/app/") || unix.includes("/flatpak/")) return "Flatpak";
+  return null;
+}

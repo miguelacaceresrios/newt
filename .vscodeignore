@@ -2,8 +2,10 @@
 **
 !package.json
 !README.md
+!README.es.md
 !CHANGELOG.md
 !LICENSE
 !dist/*.js
+!runtime/newt-runtime.js
 !skins/**
 !media/**

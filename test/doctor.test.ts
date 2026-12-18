@@ -14,7 +14,8 @@ const paths: InstallPaths = {
 
 const healthy: Inspection = {
   product: { version: "1.145.3", commit: "dcd3ad6e368f", name: "Visual Studio Code" },
-  block: { version: "0.0.1", hash: "abc123abc123" },
+  block: { version: "2", hash: "abc123abc123" },
+  cssHash: "abc123abc123",
   checksum: "ok",
   writable: true,
   backup: "valid",

@@ -30,7 +30,7 @@ Una skin es una carpeta `skins/<id>/` con un `skin.json` y sus recursos.
 
 - Orden = orden en `newt.skins`. En conflicto de CSS gana la última.
 - Cada skin se envuelve en `/* newt:skin=<id> */` para ubicarla en DevTools (`Help → Toggle Developer Tools`).
-- Settings → variables en `:root`: `newt.wallpaper.opacity` → `--newt-wallpaper-opacity`. Solo se emiten las de skins activas.
+- Settings → variables en `:root`, en kebab-case: `newt.wallpaper.opacity` → `--newt-wallpaper-opacity`, `newt.wallpaper.imageLight` → `--newt-wallpaper-image-light`. Solo se emiten las de skins activas; un test comprueba que cada `var(--newt-*)` de una skin la genera algún setting que declara.
 - Una skin inválida, inexistente o en conflicto se omite con un aviso: nunca rompe el resto.
 - Un setting nuevo que lean las skins necesita su validador en `src/skins/settings.ts` (el valor nunca llega crudo al CSS).
 
@@ -52,12 +52,12 @@ Una skin es una carpeta `skins/<id>/` con un `skin.json` y sus recursos.
 | id | Estado | Qué hace |
 |---|---|---|
 | `test` | F1 | Línea de 2px en la status bar; valida que la inyección funciona |
-| `wallpaper` | F2 | Imagen de fondo: intensidad, ajuste, posición y desenfoque |
+| `wallpaper` | F2 | Imagen de fondo: intensidad, ajuste, posición, desenfoque, solo editor, imagen clara y rotación |
 | `scrollbar` | F2 | Scrollbars finos y redondeados; se ensanchan al pasar el ratón (área de arrastre intacta) |
-| `tabs` | F2 | Esquinas superiores redondeadas en las pestañas del editor |
+| `tabs` | F2 | Subrayado de acento en la pestaña activa; esquinas redondeadas con la interfaz clásica |
 | `motion` | F2 | Aparición suave de menús contextuales y autocompletado |
 
-Validadas a la vista en VSCode 1.151 (Windows, interfaz moderna). `tabs` apenas se nota ahí: VSCode ya redondea las pestañas.
+Validadas a la vista en VSCode 1.151 (Windows, interfaz moderna).
 
 ## Wallpaper: cómo llega la imagen
 
