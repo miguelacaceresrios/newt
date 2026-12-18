@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.2] - 2026-12-18
+### Changed
+- Icono nuevo: una «N» con degradado de espectro; banner a juego.
+- README pensado para la tienda; la guía de desarrollo pasa a `CONTRIBUTING.md`.
+
+## [0.0.1] - 2026-12-17
 ### Added
 - Estructura inicial del proyecto, configuración de build y documentación (F0).
 - newt-core: localizar, respaldar, parchear y restaurar `workbench.html` y su checksum, con escritura atómica, lock entre ventanas y rollback (F1).
