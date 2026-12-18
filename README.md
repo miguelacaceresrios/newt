@@ -1,3 +1,5 @@
+![Newt: wallpaper, tabs, scrollbar y animaciones para VSCode](docs/images/banner.png)
+
 # Newt
 
 Personaliza la UI de VSCode de verdad (wallpaper, tabs, scrollbar, animaciones), más allá de lo que permite un tema de colores. Inyecta CSS en `workbench.html` a partir de **skins componibles**.
