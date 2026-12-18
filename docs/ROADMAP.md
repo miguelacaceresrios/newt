@@ -5,7 +5,7 @@ Prioridad guiada por la experiencia de usuario: primero que **nunca se rompa nad
 ## Ahora
 
 1. ~~Licencia~~ → MIT.
-2. **Publisher:** `isometrical` no existe en el Marketplace; crearlo o usar `miguelacaceresr`.
+2. ~~Publisher~~ → `miguelacaceresr`.
 3. **Subir el repo a GitHub** (`main`): las imágenes y enlaces del README apuntan ahí.
 4. Probar en macOS y Linux. Decidir qué hacer con `tabs`, que no se nota en 1.151.
 5. Publicar y después arrancar **F3**.
@@ -57,7 +57,7 @@ Prioridad guiada por la experiencia de usuario: primero que **nunca se rompa nad
 ## F4 — Publicación
 - [x] `repository`, icono, banner, palabras clave y capturas en el README
 - [x] Licencia MIT
-- [ ] Publisher
+- [x] Publisher `miguelacaceresr`
 - [ ] `.vsix` y/o Marketplace + Open VSX
 
 ## Fuera de alcance (tier D)

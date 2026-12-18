@@ -3,7 +3,7 @@
   "displayName": "Newt",
   "description": "Personalización profunda de la UI de VSCode (más allá de temas) mediante skins componibles inyectadas en el workbench.",
   "version": "0.0.1",
-  "publisher": "isometrical",
+  "publisher": "miguelacaceresr",
   "license": "MIT",
   "private": true,
   "icon": "media/icon.png",
