@@ -1,4 +1,4 @@
-![Newt: wallpaper, tabs, scrollbar y animaciones para VSCode](docs/images/banner.png)
+![Newt: wallpaper, tabs, scrollbar y animaciones para VSCode](docs/images/banner-newt.png)
 
 # Newt
 
