@@ -62,10 +62,13 @@ export class Newt implements vscode.Disposable {
   private prompting = false;
   private configTimer: NodeJS.Timeout | undefined;
   private rotateTimer: NodeJS.Timeout | undefined;
+  private readonly changed = new vscode.EventEmitter<void>();
+  /** Cambió algo visible (estado, skins activas, error): lo usa el panel lateral. */
+  readonly onDidChange = this.changed.event;
 
   constructor(private readonly ctx: vscode.ExtensionContext) {
     this.version = String(ctx.extension.packageJSON.version ?? "0.0.0");
-    this.disposables.push(vscode.workspace.onDidChangeConfiguration((e) => this.onConfigChange(e)));
+    this.disposables.push(this.changed, vscode.workspace.onDidChangeConfiguration((e) => this.onConfigChange(e)));
   }
 
   // ─── Estado ───────────────────────────────────────────────────────────────
@@ -99,6 +102,7 @@ export class Newt implements vscode.Disposable {
     this.setContext("newt.enabled", this.enabled);
     this.setContext("newt.needsReload", this.needsReload);
     this.setContext("newt.hasWallpaper", (typeof image === "string" && image.trim() !== "") || (Array.isArray(images) && images.length > 0));
+    this.changed.fire();
   }
 
   private readonly contextCache = new Map<string, boolean>();

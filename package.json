@@ -2,7 +2,7 @@
   "name": "newt",
   "displayName": "Newt",
   "description": "Wallpaper, slim scrollbars, tab accents and soft animations for VSCode: composable skins with live preview, reversible with one click.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "miguelacaceresr",
   "license": "MIT",
   "private": true,
@@ -54,6 +54,11 @@
         "title": "Menú",
         "category": "Newt",
         "icon": "$(paintcan)"
+      },
+      {
+        "command": "newt.openPanel",
+        "title": "Abrir panel",
+        "category": "Newt"
       },
       {
         "command": "newt.install",
@@ -302,6 +307,25 @@
         {
           "command": "newt.clearWallpaper",
           "when": "newt.hasWallpaper"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "newt",
+          "title": "Newt",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "newt": [
+        {
+          "type": "webview",
+          "id": "newt.panel",
+          "name": "Ajustes",
+          "icon": "media/activity.svg"
         }
       ]
     }

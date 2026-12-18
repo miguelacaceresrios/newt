@@ -14,7 +14,7 @@ Un tema de colores solo cambia colores. **Newt** cambia la interfaz de VSCode: u
 2. Elige un preset o las skins que quieras, o una imagen de fondo.
 3. Recarga la ventana **una vez**. Desde ahí, cada cambio se ve al instante.
 
-Todo está en el icono del cubo de pintura de la barra de estado.
+Todo está en el **panel de Newt** (la **N** de la barra de actividades): interruptor, presets, skins y deslizadores de intensidad y desenfoque del wallpaper que se ven mientras arrastras. El cubo de pintura de la barra de estado abre las mismas opciones como menú rápido.
 
 ## Presets
 

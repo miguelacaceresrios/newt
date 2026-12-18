@@ -35,6 +35,7 @@ export async function showMenu(newt: Newt): Promise<void> {
       ? { label: "$(debug-pause) Pausar Newt", description: "VSCode vuelve a su aspecto original", run: () => newt.pause() }
       : { label: "$(play) Activar Newt", run: () => newt.enable() },
     separator("Personalizar"),
+    { label: "$(layout-sidebar-left) Abrir panel de Newt", description: "todo a la vista, con deslizadores", run: () => vscode.commands.executeCommand("newt.openPanel") },
     { label: "$(sparkle) Presets…", description: "combinaciones listas para usar", run: () => choosePreset(newt) },
     {
       label: "$(symbol-color) Elegir skins…",
@@ -152,12 +153,12 @@ export function chooseSkins(newt: Newt): Promise<void> {
   });
 }
 
-interface Preset extends vscode.QuickPickItem {
+export interface Preset extends vscode.QuickPickItem {
   skins: string[];
   wallpaper?: { opacity: number; blur: number; area: "window" | "editor" };
 }
 
-const PRESETS: Preset[] = [
+export const PRESETS: Preset[] = [
   { label: "$(sparkle) Minimal", detail: "Scrollbar fino, pestañas con acento y animaciones suaves. Sin imagen.", skins: ["scrollbar", "tabs", "motion"] },
   {
     label: "$(coffee) Cozy",
@@ -174,7 +175,7 @@ const PRESETS: Preset[] = [
   { label: "$(circle-slash) Original", detail: "Sin skins: VSCode tal como viene.", skins: [] },
 ];
 
-const presetRaw = (p: Preset): Record<string, unknown> =>
+export const presetRaw = (p: Preset): Record<string, unknown> =>
   p.wallpaper
     ? { "newt.wallpaper.opacity": p.wallpaper.opacity, "newt.wallpaper.blur": p.wallpaper.blur, "newt.wallpaper.area": p.wallpaper.area }
     : {};
@@ -202,20 +203,25 @@ export function choosePreset(newt: Newt): Promise<void> {
           if (previewed) await newt.apply("preview");
           return;
         }
-        if (!(await newt.ensureEnabled())) return;
-        for (const [key, value] of Object.entries(presetRaw(preset))) await updateSetting(key.replace(/^newt\./, ""), value);
-        await updateSetting("skins", preset.skins);
-        const raw = readConfig().raw;
-        const hasImage = Boolean(raw["newt.wallpaper.image"]) || (Array.isArray(raw["newt.wallpaper.images"]) && raw["newt.wallpaper.images"].length > 0);
-        if (preset.wallpaper && !hasImage) {
-          await setWallpaper(newt, false);
-          return;
-        }
-        await newt.apply("user");
+        await applyPreset(newt, preset);
       })().finally(resolve);
     });
     qp.show();
   });
+}
+
+/** Guarda un preset; si pide wallpaper y no hay imagen, la pide. */
+export async function applyPreset(newt: Newt, preset: Preset): Promise<void> {
+  if (!(await newt.ensureEnabled())) return;
+  for (const [key, value] of Object.entries(presetRaw(preset))) await updateSetting(key.replace(/^newt\./, ""), value);
+  await updateSetting("skins", preset.skins);
+  const raw = readConfig().raw;
+  const hasImage = Boolean(raw["newt.wallpaper.image"]) || (Array.isArray(raw["newt.wallpaper.images"]) && raw["newt.wallpaper.images"].length > 0);
+  if (preset.wallpaper && !hasImage) {
+    await setWallpaper(newt, false);
+    return;
+  }
+  await newt.apply("user");
 }
 
 export async function setWallpaper(newt: Newt, askOpacity = true): Promise<void> {

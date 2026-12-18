@@ -51,3 +51,6 @@ Si el CSS compuesto está vacío se quita el bloque en lugar de escribir uno vac
 - `newt-runtime.js` lee `newt-skins.css` cada segundo (solo con la ventana visible; `fetch` a `'self'`, archivo de pocos KB) y lo aplica en un `<style>`: los cambios se ven al instante en todas las ventanas. Se descarta el servidor WebSocket planeado para F3: más piezas (puerto, token) para el mismo resultado.
 - Pausar deja el cargador con un CSS vacío (instantáneo). «Desinstalar» es lo que restaura VSCode byte a byte.
 - Esto revisa D-003 (CSS inline) y D-007 (ahora sí hay JS, pero desde archivo y solo DOM).
+
+### D-015 — Panel lateral como webview · aceptada · 2026-12-18
+Los ajustes continuos (intensidad, desenfoque) son incómodos en un QuickPick. Un `WebviewView` en la barra de actividades da deslizadores reales: durante el arrastre manda `preview` (como mucho cada 120 ms, sin guardar) y al soltar guarda el setting. El webview no confía en sus mensajes: el panel solo acepta claves conocidas y fija sus límites (`src/ui/panel.ts`), y `settings.ts` vuelve a validar todo (regla 7). CSP con nonce y sin recursos externos. El QuickPick se mantiene como menú rápido.

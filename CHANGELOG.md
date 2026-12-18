@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0] - 2026-12-18
+### Added
+- **Panel lateral:** icono **N** en la barra de actividades con interruptor, presets, skins y todos los ajustes del wallpaper a la vista.
+- **Deslizadores en vivo** de intensidad y desenfoque: se ve mientras arrastras y se guarda al soltar. Botones rápidos Sutil / Suave / Media / Intensa.
+- Ajuste, posición y zona del wallpaper sin abrir los ajustes de VSCode.
+- Comando `Newt: Abrir panel` y entrada en el menú.
+
 ## [0.1.0] - 2026-12-18
 ### Added
 - **Cambios al instante:** después de activar Newt y recargar una vez, cambiar de skin, de wallpaper, pausar o reanudar se ve sin recargar la ventana.

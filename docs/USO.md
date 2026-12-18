@@ -7,6 +7,7 @@ Referencia completa para el día a día. El resumen está en el [README](../READ
 | Comando | Qué hace |
 |---|---|
 | `Newt: Menú` | Todas las opciones en un solo sitio (también con clic en el icono de la barra de estado) |
+| `Newt: Abrir panel` | Panel lateral (icono **N** de la barra de actividades): interruptor, presets, skins y wallpaper con deslizadores en vivo |
 | `Newt: Activar` | Activa Newt; la primera vez pide confirmación y ofrece elegir skins |
 | `Newt: Presets…` | Combinaciones listas (Minimal, Cozy, Focus, Original); cada una se ve al instante al pasar por encima |
 | `Newt: Elegir skins…` | Lista con casillas; lo que marcas se ve al instante, Enter guarda y Esc deshace |

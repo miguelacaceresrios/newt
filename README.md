@@ -14,7 +14,7 @@ A color theme only changes colors. **Newt** changes the VSCode interface itself:
 2. Pick a preset or the skins you like, or choose a background image.
 3. Reload the window **once**. From then on, every change shows up instantly.
 
-Everything lives behind the paint-bucket icon in the status bar.
+Everything lives in the **Newt panel** (the **N** in the activity bar): on/off switch, presets, skins and wallpaper sliders for intensity and blur that update as you drag. The paint-bucket icon in the status bar opens the same options as a quick menu.
 
 ## Presets
 

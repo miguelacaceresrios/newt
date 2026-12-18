@@ -5,6 +5,7 @@
 import * as vscode from "vscode";
 import { Newt } from "./controller";
 import { chooseSkins, choosePreset, clearWallpaper, setWallpaper, showMenu } from "./ui/menu";
+import { NewtPanel } from "./ui/panel";
 import { initLog } from "./util/log";
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -12,8 +13,11 @@ export function activate(context: vscode.ExtensionContext): void {
   const newt = new Newt(context);
   context.subscriptions.push(newt);
 
+  context.subscriptions.push(vscode.window.registerWebviewViewProvider(NewtPanel.viewId, new NewtPanel(newt)));
+
   const commands: Record<string, () => unknown> = {
     "newt.menu": () => showMenu(newt),
+    "newt.openPanel": () => vscode.commands.executeCommand("workbench.view.extension.newt"),
     "newt.install": () => newt.enable(),
     "newt.toggle": () => (newt.enabled ? newt.pause() : newt.enable()),
     "newt.chooseSkins": () => chooseSkins(newt),
