@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { compose } from "../src/skins/compose";
 import { loadSkins } from "../src/skins/registry";
 import { readOnlyPackage } from "../src/core/errors";
-import { cssVarName, normalizeImagePath, resolveSettings, rotationMinutes } from "../src/skins/settings";
+import { cssVarName, normalizeImagePath, resolveSettings, rotationMinutes, skinOrder } from "../src/skins/settings";
 import { validateManifest, type Skin, type SkinManifest } from "../src/skins/types";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -21,7 +21,7 @@ const fakeRead = async (p: string) => `/* ${path.basename(path.dirname(p))} */`;
 test("las skins incluidas en el repo son válidas", async () => {
   const reg = await loadSkins(path.join(ROOT, "skins"));
   assert.deepEqual(reg.problems, []);
-  assert.deepEqual([...reg.skins.keys()].sort(), ["motion", "scrollbar", "tabs", "test", "wallpaper"]);
+  assert.deepEqual([...reg.skins.keys()].sort(), ["motion", "scrollbar", "tabs", "test", "translucent", "wallpaper"]);
 });
 
 test("los settings que declara wallpaper tienen validador y están en package.json", async () => {
@@ -29,7 +29,7 @@ test("los settings que declara wallpaper tienen validador y están en package.js
   const declared = reg.skins.get("wallpaper")!.manifest.settings;
   const resolved = await resolveSettings({ "newt.wallpaper.image": abs, "newt.wallpaper.imageLight": abs }, env(true));
   // Settings que no se convierten en variable CSS: eligen la imagen (images + rotateMinutes).
-  const noVar = new Set(["newt.wallpaper.images", "newt.wallpaper.rotateMinutes"]);
+  const noVar = new Set(["newt.wallpaper.images", "newt.wallpaper.rotateMinutes", "newt.wallpaper.style"]);
   const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as {
     contributes: { configuration: { properties: Record<string, { scope?: string }> } };
   };
@@ -189,8 +189,24 @@ test("cada variable --newt-* que usa una skin la puede generar algún setting qu
   for (const { manifest, dir } of skins.values()) {
     const css = manifest.css.map((f) => readFileSync(path.join(dir, f), "utf8")).join("\n");
     const produced = new Set(manifest.settings.map(cssVarName));
+    // Variables internas que la propia skin define (p. ej. --newt-glass en translucent).
+    for (const [, name] of css.matchAll(/(--newt-[a-z-]+)\s*:/g)) produced.add(name!);
     for (const [, name] of css.matchAll(/var\((--newt-[a-z-]+)/g)) {
       assert.ok(produced.has(name!), `${manifest.id}: ${name} no lo genera ningún setting declarado`);
     }
   }
+});
+
+test("skinOrder: translucent se añade tras wallpaper salvo con style = overlay", () => {
+  const t = { "newt.wallpaper.style": "translucent" };
+  assert.deepEqual(skinOrder(["wallpaper", "tabs"], t), ["wallpaper", "tabs", "translucent"]);
+  assert.deepEqual(skinOrder(["wallpaper"], { "newt.wallpaper.style": "overlay" }), ["wallpaper"]);
+  assert.deepEqual(skinOrder(["wallpaper"], {}), ["wallpaper", "translucent"], "translúcido es el default");
+  assert.deepEqual(skinOrder(["tabs"], t), ["tabs"], "sin wallpaper no hay nada que ver a través");
+  assert.deepEqual(skinOrder(["translucent", "tabs"], {}), ["tabs"], "no se activa a mano");
+});
+
+test("settings: newt.wallpaper.style inválido avisa", async () => {
+  const r = await resolveSettings({ "newt.wallpaper.style": "glass" }, env(false));
+  assert.ok(r.warnings.some((w) => w.setting === "newt.wallpaper.style"));
 });

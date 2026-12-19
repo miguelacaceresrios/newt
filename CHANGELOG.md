@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0] - 2026-12-19
+### Added
+- **Interfaz translúcida** (`newt.wallpaper.style`): el wallpaper va detrás de la interfaz y cada panel lo deja ver a través de su color del tema. El texto conserva todo su contraste. Es el modo por defecto; el anterior sigue disponible como «velo».
+- Selector **Velo / Translúcido** en el panel lateral y en el menú.
+
+### Changed
+- La intensidad del panel llega al 100 %.
+- El preset Cozy usa la interfaz translúcida.
+
+### Fixed
+- Subir la intensidad del wallpaper ya no apaga ni lava la interfaz: con el velo, la imagen se pintaba encima del código y de los paneles.
+
 ## [0.2.0] - 2026-12-18
 ### Added
 - **Panel lateral:** icono **N** en la barra de actividades con interruptor, presets, skins y todos los ajustes del wallpaper a la vista.

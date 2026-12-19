@@ -19,6 +19,7 @@ const SKIN_SETTINGS = [
   "newt.wallpaper.position",
   "newt.wallpaper.blur",
   "newt.wallpaper.area",
+  "newt.wallpaper.style",
   "newt.wallpaper.imageLight",
   "newt.wallpaper.images",
   "newt.wallpaper.rotateMinutes",

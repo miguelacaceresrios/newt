@@ -55,6 +55,20 @@ export function normalizeImagePath(input: string, homeDir: string): string {
   return p;
 }
 
+export const WALLPAPER_STYLES = ["overlay", "translucent"] as const;
+/** Skins que no se eligen a mano: las añade skinOrder según los settings. */
+export const AUTO_SKINS: ReadonlySet<string> = new Set(["translucent"]);
+
+/**
+ * Orden real de skins: el elegido por el usuario (sin las automáticas) y, si el wallpaper está
+ * activo y newt.wallpaper.style no es «overlay» (translúcido es el default), «translucent» al final para que gane.
+ */
+export function skinOrder(skins: readonly string[], raw: Record<string, unknown>): string[] {
+  const order = skins.filter((s) => !AUTO_SKINS.has(s));
+  if (order.includes("wallpaper") && raw["newt.wallpaper.style"] !== "overlay") order.push("translucent");
+  return order;
+}
+
 /** Minutos de rotación ya validados (0 = sin rotar): el controlador programa el siguiente cambio. */
 export function rotationMinutes(raw: Record<string, unknown>): number {
   const v = raw["newt.wallpaper.rotateMinutes"];
@@ -109,6 +123,13 @@ export async function resolveSettings(raw: Record<string, unknown>, env: Resolve
   if (typeof area === "string" && (WALLPAPER_AREAS as readonly string[]).includes(area)) ar = area;
   else if (area !== undefined) warn(AREA, `${AREA} debe ser ${WALLPAPER_AREAS.join(" o ")}; se usa ${ar}.`);
   values.set(AREA, ar === "editor" ? "1" : "0");
+
+  // newt.wallpaper.style: no es una variable CSS; lo usa skinOrder. Aquí solo se avisa.
+  const STYLE = "newt.wallpaper.style";
+  const style = raw[STYLE];
+  if (style !== undefined && !(WALLPAPER_STYLES as readonly unknown[]).includes(style)) {
+    warn(STYLE, `${STYLE} debe ser ${WALLPAPER_STYLES.join(" o ")}; se usa translucent.`);
+  }
 
   // Imágenes: se copian junto a workbench.html y se referencian relativas (D-005).
   const resolveImage = async (setting: string, input: string, kind: string, target = setting): Promise<boolean> => {

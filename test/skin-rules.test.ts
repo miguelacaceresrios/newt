@@ -41,11 +41,15 @@ test("todas las reglas empiezan por .monaco-workbench (o :root)", async () => {
   }
 });
 
+/** VSCode pinta el fondo de los paneles con estilo inline: solo se puede volver translúcido forzándolo. */
+const IMPORTANT_OK = new Set(["translucent"]);
+
 test("sin selectores frágiles ni !important sin justificar", async () => {
   for (const { id, file, css } of await allSkinCss()) {
     const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
     assert.ok(!/:nth-(child|of-type)/.test(clean), `${id}/${file}: evita nth-child`);
-    assert.ok(!/!important/.test(clean), `${id}/${file}: !important requiere justificación (docs/SKINS.md)`);
+    if (IMPORTANT_OK.has(id)) assert.match(css, /!important justificado/, `${id}/${file}: explica por qué usa !important`);
+    else assert.ok(!/!important/.test(clean), `${id}/${file}: !important requiere justificación (docs/SKINS.md)`);
   }
 });
 

@@ -25,7 +25,7 @@ Move through the list and each preset previews live; **Enter** keeps it, **Esc**
 | Preset | What you get |
 | --- | --- |
 | **Minimal** | Slim scrollbars, tab accent and soft animations. No image. |
-| **Cozy** | A soft, slightly blurred wallpaper behind the whole window. |
+| **Cozy** | Translucent UI: a slightly blurred wallpaper shows through every panel. |
 | **Focus** | A very faint wallpaper behind the code only, no animations. |
 | **Original** | No skins: VSCode as it ships. |
 
@@ -33,13 +33,15 @@ Move through the list and each preset previews live; **Enter** keeps it, **Esc**
 
 | Skin | What it does |
 | --- | --- |
-| **Wallpaper** | Background image with intensity, fit, position and blur; behind the whole window or just the editor; a separate image for light themes; rotate several images |
+| **Wallpaper** | Background image **behind a translucent UI** (or as a faint veil on top), with intensity, fit, position and blur; behind the whole window or just the editor; a separate image for light themes; rotate several images |
 | **Slim scrollbar** | Thin, rounded scrollbars that widen on hover |
 | **Tab accent** | A colored underline on the active tab, in your theme's focus color |
 | **Soft animations** | Menus and suggestions fade in; respects "Reduce Motion" |
 | **Test** | A pink line on the status bar, to check that Newt works |
 
 Colors still come from your theme, and with high-contrast themes the decorative layers switch off.
+
+![Translucent UI](docs/images/translucent.png)
 
 | Wallpaper only behind the editor | Light theme with its own image |
 | --- | --- |

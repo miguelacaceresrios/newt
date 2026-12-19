@@ -38,7 +38,7 @@ Una skin es una carpeta `skins/<id>/` con un `skin.json` y sus recursos.
 
 - Prefijar todo con `.monaco-workbench` para no filtrar estilos a webviews.
 - Selectores estables (`.part.titlebar`, `.part.statusbar`, `.tabs-container`, `.monaco-scrollable-element`). Evitar clases generadas o `nth-child` frágiles.
-- Sin `!important` (lo comprueba `test/skin-rules.test.ts`). Si VSCode aplica estilos inline, rodearlos (como hace `scrollbar` con `border` + `background-clip`) antes que forzarlos.
+- Sin `!important` (lo comprueba `test/skin-rules.test.ts`). Única excepción: `translucent` (D-016), que lo explica en su CSS. Si VSCode aplica estilos inline, rodearlos (como hace `scrollbar` con `border` + `background-clip`) antes que forzarlos.
 - Nada que bloquee eventos: capas decorativas con `pointer-events: none`.
 - Accesibilidad: con temas de alto contraste (`.monaco-workbench.hc-black`, `.hc-light`) las capas decorativas se ocultan.
 - Animaciones solo dentro de `@media (prefers-reduced-motion: no-preference)` y bajo `.monaco-workbench.monaco-enable-motion` (VSCode quita esa clase si el usuario activa «Reducir movimiento»). Cortas (≤ 150 ms) y una sola vez.
@@ -55,6 +55,7 @@ Una skin es una carpeta `skins/<id>/` con un `skin.json` y sus recursos.
 | `wallpaper` | F2 | Imagen de fondo: intensidad, ajuste, posición, desenfoque, solo editor, imagen clara y rotación |
 | `scrollbar` | F2 | Scrollbars finos y redondeados; se ensanchan al pasar el ratón (área de arrastre intacta) |
 | `tabs` | F2 | Subrayado de acento en la pestaña activa; esquinas redondeadas con la interfaz clásica |
+| `translucent` | 0.3 | Automática con el wallpaper: imagen detrás y paneles translúcidos. Única con `!important` (D-016) |
 | `motion` | F2 | Aparición suave de menús contextuales y autocompletado |
 
 Validadas a la vista en VSCode 1.151 (Windows, interfaz moderna).

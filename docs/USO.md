@@ -33,6 +33,7 @@ Todo se puede hacer desde los comandos, pero también desde `settings.json` (sol
 "newt.wallpaper.position": "center", // center | top | bottom | left | right
 "newt.wallpaper.blur": 0,         // px de desenfoque, 0..40
 "newt.wallpaper.area": "window",  // window | editor (solo detrás del código)
+"newt.wallpaper.style": "translucent", // translucent (imagen detrás, paneles translúcidos) | overlay (velo encima)
 "newt.wallpaper.imageLight": "",  // imagen para temas claros (vacío = la misma)
 "newt.wallpaper.images": [],      // varias imágenes: sustituyen a image y rotan
 "newt.wallpaper.rotateMinutes": 0, // 0 = siempre la primera; 60 = cada hora

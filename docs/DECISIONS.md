@@ -54,3 +54,9 @@ Si el CSS compuesto está vacío se quita el bloque en lugar de escribir uno vac
 
 ### D-015 — Panel lateral como webview · aceptada · 2026-12-18
 Los ajustes continuos (intensidad, desenfoque) son incómodos en un QuickPick. Un `WebviewView` en la barra de actividades da deslizadores reales: durante el arrastre manda `preview` (como mucho cada 120 ms, sin guardar) y al soltar guarda el setting. El webview no confía en sus mensajes: el panel solo acepta claves conocidas y fija sus límites (`src/ui/panel.ts`), y `settings.ts` vuelve a validar todo (regla 7). CSP con nonce y sin recursos externos. El QuickPick se mantiene como menú rápido.
+
+### D-016 — Interfaz translúcida por defecto, con `!important` justificado · aceptada · 2026-12-19
+El wallpaper original (D-005) es una capa encima de todo con opacidad: más intensidad = interfaz más lavada y texto con menos contraste. El modo translúcido pone la imagen detrás (`z-index: -1` con `isolation`) y pinta cada panel con su color del tema mezclado con transparente (`color-mix`), así que el texto no pierde contraste.
+- VSCode pinta los fondos de los paneles con estilo inline y, con la interfaz moderna, con `!important` de 5 clases: solo se pueden sobrescribir con `!important` y el prefijo `.monaco-workbench` ×3. Es la única skin con permiso (`IMPORTANT_OK` en `test/skin-rules.test.ts`).
+- Es una skin aparte (`skins/translucent`) que no se elige a mano: `skinOrder` la añade tras `wallpaper` salvo con `newt.wallpaper.style = overlay`.
+- La status bar queda opaca (su color cambia al depurar). El minimapa y el terminal se vuelven transparentes. Validado en 1.151 con tema oscuro y claro, ventana y solo editor.

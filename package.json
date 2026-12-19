@@ -2,7 +2,7 @@
   "name": "newt",
   "displayName": "Newt",
   "description": "Wallpaper, slim scrollbars, tab accents and soft animations for VSCode: composable skins with live preview, reversible with one click.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "miguelacaceresr",
   "license": "MIT",
   "private": true,
@@ -153,7 +153,7 @@
           "minimum": 0,
           "maximum": 1,
           "scope": "application",
-          "description": "Opacidad de la imagen de fondo (0 = invisible, 1 = opaca). Valores bajos mantienen el código legible."
+          "description": "Cuánto se ve la imagen (0 = nada, 1 = del todo). En modo translúcido, lo que dejan ver los paneles; en modo velo, la opacidad de la capa encima de la interfaz."
         },
         "newt.wallpaper.size": {
           "type": "string",
@@ -212,6 +212,20 @@
           "default": "window",
           "scope": "application",
           "description": "Dónde se ve la imagen de fondo."
+        },
+        "newt.wallpaper.style": {
+          "type": "string",
+          "enum": [
+            "translucent",
+            "overlay"
+          ],
+          "enumDescriptions": [
+            "Translúcido: la imagen va detrás y los paneles dejan verla a través de su color (recomendado)",
+            "Velo: la imagen se pinta encima de la interfaz, muy tenue (estilo de 0.1)"
+          ],
+          "default": "translucent",
+          "scope": "application",
+          "markdownDescription": "Cómo se combina el wallpaper con la interfaz. Con **translucent**, `#newt.wallpaper.opacity#` es cuánto se ve la imagen a través de los paneles y el texto no pierde contraste."
         },
         "newt.wallpaper.imageLight": {
           "type": "string",

@@ -16,7 +16,7 @@ import { watchWorkbench } from "./core/watcher";
 import { parseProductInfo, resolvePaths, type InstallPaths } from "./core/workbench";
 import { compose } from "./skins/compose";
 import { loadSkins, type Registry } from "./skins/registry";
-import { resolveSettings, rotationMinutes } from "./skins/settings";
+import { resolveSettings, rotationMinutes, skinOrder } from "./skins/settings";
 import { buildReport } from "./ui/doctor";
 import { showError } from "./ui/errors";
 import { StatusBar, type NewtState } from "./ui/statusBar";
@@ -434,7 +434,7 @@ export class Newt implements vscode.Disposable {
       stat: (p) => fs.stat(p).then((s) => (s.isFile() ? { size: s.size, mtimeMs: s.mtimeMs } : null), () => null),
     });
     const composed = await compose({
-      order: cfg.skins,
+      order: skinOrder(cfg.skins, cfg.raw),
       skins: registry.skins,
       values: settings.values,
       readFile: (p) => fs.readFile(p, "utf8"),

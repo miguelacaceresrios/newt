@@ -25,7 +25,7 @@ Muévete por la lista y cada preset se ve en vivo; **Enter** lo guarda y **Esc**
 | Preset | Qué tienes |
 | --- | --- |
 | **Minimal** | Scrollbar fino, acento en la pestaña y animaciones suaves. Sin imagen. |
-| **Cozy** | Wallpaper suave y algo desenfocado detrás de toda la ventana. |
+| **Cozy** | Interfaz translúcida: un wallpaper algo desenfocado se ve a través de todos los paneles. |
 | **Focus** | Wallpaper muy tenue solo detrás del código, sin animaciones. |
 | **Original** | Sin skins: VSCode tal como viene. |
 
@@ -33,13 +33,15 @@ Muévete por la lista y cada preset se ve en vivo; **Enter** lo guarda y **Esc**
 
 | Skin | Qué hace |
 | --- | --- |
-| **Wallpaper** | Imagen de fondo con intensidad, ajuste, posición y desenfoque; en toda la ventana o solo detrás del editor; imagen propia para temas claros; rotación de varias imágenes |
+| **Wallpaper** | Imagen de fondo **detrás de una interfaz translúcida** (o como velo tenue encima), con intensidad, ajuste, posición y desenfoque; en toda la ventana o solo detrás del editor; imagen propia para temas claros; rotación de varias imágenes |
 | **Scrollbar fino** | Barras finas y redondeadas que se ensanchan al pasar el ratón |
 | **Pestañas con acento** | Un subrayado del color de foco de tu tema en la pestaña activa |
 | **Animaciones suaves** | Menús y autocompletado aparecen con suavidad; respeta «Reducir movimiento» |
 | **Test** | Una línea rosa en la barra de estado, para comprobar que Newt funciona |
 
 Los colores siguen saliendo de tu tema y, con temas de alto contraste, lo decorativo se apaga solo.
+
+![Interfaz translúcida](docs/images/translucent.png)
 
 | Wallpaper solo detrás del editor | Tema claro con su propia imagen |
 | --- | --- |

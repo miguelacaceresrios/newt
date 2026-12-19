@@ -6,7 +6,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { readConfig, updateSetting } from "../config";
 import type { Newt } from "../controller";
-import { WALLPAPER_DEFAULTS } from "../skins/settings";
+import { AUTO_SKINS, WALLPAPER_DEFAULTS } from "../skins/settings";
 import { applyPreset, clearWallpaper, PRESETS, setLightImage, setRotation, setWallpaper } from "./menu";
 
 /** Ajustes del wallpaper que el panel puede tocar, con sus límites (se revalidan en settings.ts). */
@@ -18,6 +18,7 @@ const CHOICES: Record<string, readonly string[]> = {
   "wallpaper.size": ["cover", "contain", "auto"],
   "wallpaper.position": ["center", "top", "bottom", "left", "right"],
   "wallpaper.area": ["window", "editor"],
+  "wallpaper.style": ["overlay", "translucent"],
 };
 
 type Message =
@@ -63,7 +64,7 @@ export class NewtPanel implements vscode.WebviewViewProvider {
       type: "state",
       enabled: this.newt.enabled,
       needsReload: this.newt.needsReload,
-      skins: [...skins.values()].map(({ manifest }) => ({
+      skins: [...skins.values()].filter(({ manifest }) => !AUTO_SKINS.has(manifest.id)).map(({ manifest }) => ({
         id: manifest.id,
         name: manifest.name,
         description: manifest.description,
@@ -77,6 +78,7 @@ export class NewtPanel implements vscode.WebviewViewProvider {
         size: str("newt.wallpaper.size", "cover"),
         position: str("newt.wallpaper.position", "center"),
         area: str("newt.wallpaper.area", "window"),
+        style: str("newt.wallpaper.style", "translucent"),
       },
     });
   }
@@ -201,8 +203,11 @@ function html(csp: string): string {
       <button data-action="wallpaper" id="wpPick">Elegir…</button>
     </div>
     <div id="wpControls">
+      <div class="row"><span class="grow">Estilo</span>
+        <div class="chips" id="style"><button data-style="overlay" title="La imagen, tenue, por encima de todo">Velo</button><button data-style="translucent" title="La imagen detrás; los paneles dejan verla">Translúcido</button></div>
+      </div>
       <div class="row"><span class="grow">Intensidad</span><span id="opacityVal" class="val"></span></div>
-      <input type="range" id="opacity" min="0" max="60" step="1">
+      <input type="range" id="opacity" min="0" max="100" step="1">
       <div class="chips" id="opacityChips">
         <button data-op="0.06">Sutil</button><button data-op="0.12">Suave</button>
         <button data-op="0.2">Media</button><button data-op="0.35">Intensa</button>
@@ -247,6 +252,7 @@ function html(csp: string): string {
     if (!b) return;
     if (b.dataset.action) send({ type: "action", id: b.dataset.action });
     if (b.dataset.op) send({ type: "set", key: "wallpaper.opacity", value: Number(b.dataset.op) });
+    if (b.dataset.style) send({ type: "set", key: "wallpaper.style", value: b.dataset.style });
     if (b.dataset.area) send({ type: "set", key: "wallpaper.area", value: b.dataset.area });
     if (b.dataset.preset) send({ type: "preset", index: Number(b.dataset.preset) });
   });
@@ -318,6 +324,7 @@ function html(csp: string): string {
     $("blurVal").textContent = w.blur + " px";
     document.querySelectorAll("#opacityChips button").forEach((b) =>
       b.classList.toggle("on", Math.abs(Number(b.dataset.op) - w.opacity) < 0.001));
+    document.querySelectorAll("#style button").forEach((b) => b.classList.toggle("on", b.dataset.style === w.style));
     document.querySelectorAll("#area button").forEach((b) => b.classList.toggle("on", b.dataset.area === w.area));
     document.querySelector('select[data-key="wallpaper.size"]').value = w.size;
     document.querySelector('select[data-key="wallpaper.position"]').value = w.position;

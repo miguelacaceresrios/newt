@@ -1,0 +1,80 @@
+/* Interfaz translúcida: el wallpaper pasa DETRÁS de la interfaz y cada panel deja ver la
+   imagen a través de su propio color del tema. Se añade sola tras «wallpaper» salvo con
+   newt.wallpaper.style = overlay (src/skins/settings.ts → skinOrder).
+     --newt-wallpaper-opacity  cuánto se ve la imagen (0..1); los paneles conservan el resto
+     --newt-wallpaper-area     0 = toda la ventana, 1 = solo el editor
+   !important justificado (docs/SKINS.md): VSCode pinta el fondo de los paneles con estilo
+   inline (verificado en 1.151: titlebar, activitybar, sidebar, editor > .content, .title,
+   .editor-container); sin forzarlo la imagen no se vería. La status bar se deja opaca porque
+   su color cambia al depurar o sin carpeta.
+   Con la interfaz moderna VSCode también fuerza (con !important y 5 clases) el fondo de la
+   barra lateral y del panel: de ahí el prefijo .monaco-workbench ×3, que gana sin depender del
+   orden de carga. */
+
+.monaco-workbench {
+  isolation: isolate;
+  --newt-glass: calc(100% - var(--newt-wallpaper-opacity, 0.12) * 100%);
+}
+
+/* La imagen, nítida del todo y detrás de todo. */
+.monaco-workbench::before {
+  z-index: -1;
+  pointer-events: none;
+  opacity: calc(1 - var(--newt-wallpaper-area, 0));
+}
+.monaco-workbench .part.editor {
+  isolation: isolate;
+}
+.monaco-workbench .part.editor::before {
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--newt-wallpaper-area, 0);
+}
+
+/* Paneles: su color del tema, translúcido. */
+.monaco-workbench.monaco-workbench.monaco-workbench .part.titlebar {
+  background-color: color-mix(in srgb, var(--vscode-titleBar-activeBackground) var(--newt-glass), transparent) !important;
+}
+.monaco-workbench.monaco-workbench.monaco-workbench .part.activitybar {
+  background-color: color-mix(in srgb, var(--vscode-activityBar-background) var(--newt-glass), transparent) !important;
+}
+.monaco-workbench.monaco-workbench.monaco-workbench .part.sidebar,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.auxiliarybar {
+  background-color: color-mix(in srgb, var(--modern-ui-opaque-sidebar-background, var(--vscode-modernSideBar-background, var(--vscode-sideBar-background))) var(--newt-glass), transparent) !important;
+}
+.monaco-workbench.monaco-workbench.monaco-workbench .part.panel {
+  background-color: color-mix(in srgb, var(--vscode-panel-background) var(--newt-glass), transparent) !important;
+}
+/* Lo de dentro, transparente: si no, cada capa taparía la anterior. */
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .title,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .tabs-and-actions-container,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .tab:not(.active),
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .editor-container,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .monaco-breadcrumbs,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .monaco-editor,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .monaco-editor .margin,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .monaco-editor-background,
+.monaco-workbench.monaco-workbench.monaco-workbench .monaco-grid-view,
+.monaco-workbench.monaco-workbench.monaco-workbench .part > .content,
+.monaco-workbench.monaco-workbench.monaco-workbench .part .pane,
+.monaco-workbench.monaco-workbench.monaco-workbench .part .pane-body,
+.monaco-workbench.monaco-workbench.monaco-workbench .monaco-list-rows,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.panel .terminal-wrapper,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.panel .xterm .xterm-viewport,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.panel .terminal-outer-container,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.panel .xterm,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.panel .xterm-scrollable-element,
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor .minimap {
+  background-color: transparent !important;
+}
+/* Después de «.part > .content» para ganarle (misma especificidad). */
+.monaco-workbench.monaco-workbench.monaco-workbench .part.editor > .content {
+  background-color: color-mix(in srgb, var(--vscode-editor-background) var(--newt-glass), transparent) !important;
+}
+
+/* Alto contraste: nada translúcido. */
+.monaco-workbench.hc-black,
+.monaco-workbench.hc-light {
+  --newt-glass: 100%;
+}

@@ -1,0 +1,8 @@
+{
+  "id": "translucent",
+  "name": "Interfaz translúcida",
+  "version": "0.1.0",
+  "description": "Pone el wallpaper detrás de la interfaz y vuelve translúcidos los paneles. Se activa sola con el wallpaper salvo con newt.wallpaper.style = overlay.",
+  "css": ["style.css"],
+  "settings": ["newt.wallpaper.opacity", "newt.wallpaper.area"]
+}

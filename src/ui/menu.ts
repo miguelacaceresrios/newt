@@ -8,7 +8,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { readConfig, updateSetting, type NewtConfig } from "../config";
 import type { Newt } from "../controller";
-import { WALLPAPER_DEFAULTS } from "../skins/settings";
+import { AUTO_SKINS, WALLPAPER_DEFAULTS } from "../skins/settings";
 
 interface Action extends vscode.QuickPickItem {
   run?: () => unknown;
@@ -21,6 +21,7 @@ export async function showMenu(newt: Newt): Promise<void> {
   const image = typeof cfg.raw["newt.wallpaper.image"] === "string" ? (cfg.raw["newt.wallpaper.image"] as string) : "";
   const images = Array.isArray(cfg.raw["newt.wallpaper.images"]) ? (cfg.raw["newt.wallpaper.images"] as unknown[]) : [];
   const editorOnly = cfg.raw["newt.wallpaper.area"] === "editor";
+  const translucent = cfg.raw["newt.wallpaper.style"] !== "overlay";
   const items: Action[] = [];
 
   if (newt.state === "pending") {
@@ -51,6 +52,11 @@ export async function showMenu(newt: Newt): Promise<void> {
   if (image || images.length > 0) {
     items.push(
       { label: "$(eye) Intensidad del wallpaper…", run: () => setOpacity(newt) },
+      {
+        label: translucent ? "$(layers) Wallpaper como velo" : "$(layers-active) Interfaz translúcida",
+        description: translucent ? "ahora: translúcida" : "ahora: velo encima",
+        run: () => setStyle(newt, translucent ? "overlay" : "translucent"),
+      },
       {
         label: editorOnly ? "$(window) Wallpaper en toda la ventana" : "$(code) Wallpaper solo detrás del editor",
         description: editorOnly ? "ahora: solo el editor" : "ahora: toda la ventana",
@@ -93,7 +99,7 @@ export function chooseSkins(newt: Newt): Promise<void> {
     void (async () => {
       const { skins } = await newt.registry();
       const current = readConfig().skins;
-      const items: SkinItem[] = [...skins.values()].map(({ manifest }) => ({
+      const items: SkinItem[] = [...skins.values()].filter(({ manifest }) => !AUTO_SKINS.has(manifest.id)).map(({ manifest }) => ({
         id: manifest.id,
         label: manifest.name,
         description: manifest.id === "test" ? "prueba" : "",
@@ -155,29 +161,34 @@ export function chooseSkins(newt: Newt): Promise<void> {
 
 export interface Preset extends vscode.QuickPickItem {
   skins: string[];
-  wallpaper?: { opacity: number; blur: number; area: "window" | "editor" };
+  wallpaper?: { opacity: number; blur: number; area: "window" | "editor"; style: "overlay" | "translucent" };
 }
 
 export const PRESETS: Preset[] = [
   { label: "$(sparkle) Minimal", detail: "Scrollbar fino, pestañas con acento y animaciones suaves. Sin imagen.", skins: ["scrollbar", "tabs", "motion"] },
   {
     label: "$(coffee) Cozy",
-    detail: "Wallpaper suave y algo desenfocado detrás de toda la ventana.",
+    detail: "Interfaz translúcida: el wallpaper se ve a través de los paneles, algo desenfocado.",
     skins: ["wallpaper", "scrollbar", "tabs", "motion"],
-    wallpaper: { opacity: 0.15, blur: 6, area: "window" },
+    wallpaper: { opacity: 0.25, blur: 6, area: "window", style: "translucent" },
   },
   {
     label: "$(eye) Focus",
     detail: "Wallpaper muy tenue solo detrás del código, sin animaciones.",
     skins: ["wallpaper", "scrollbar"],
-    wallpaper: { opacity: 0.08, blur: 12, area: "editor" },
+    wallpaper: { opacity: 0.08, blur: 12, area: "editor", style: "overlay" },
   },
   { label: "$(circle-slash) Original", detail: "Sin skins: VSCode tal como viene.", skins: [] },
 ];
 
 export const presetRaw = (p: Preset): Record<string, unknown> =>
   p.wallpaper
-    ? { "newt.wallpaper.opacity": p.wallpaper.opacity, "newt.wallpaper.blur": p.wallpaper.blur, "newt.wallpaper.area": p.wallpaper.area }
+    ? {
+        "newt.wallpaper.opacity": p.wallpaper.opacity,
+        "newt.wallpaper.blur": p.wallpaper.blur,
+        "newt.wallpaper.area": p.wallpaper.area,
+        "newt.wallpaper.style": p.wallpaper.style,
+      }
     : {};
 
 export function choosePreset(newt: Newt): Promise<void> {
@@ -284,6 +295,11 @@ async function pickImages(title: string, many: boolean): Promise<vscode.Uri[] | 
 
 export async function setArea(newt: Newt, area: "window" | "editor"): Promise<void> {
   await updateSetting("wallpaper.area", area);
+  await newt.apply("user");
+}
+
+export async function setStyle(newt: Newt, style: "overlay" | "translucent"): Promise<void> {
+  await updateSetting("wallpaper.style", style);
   await newt.apply("user");
 }
 
